@@ -36,14 +36,18 @@ steps = """
 
 [[workout]]
 date = "2026-12-04"
-load = 46   # 轻松/恢复日：≈3.8×km，保证自动配对
-name = "W49 周五 轻松跑 12 km"
+name = "W49 周五 轻阈值 3×2 km"
 steps = """
-Easy
-- 11km ≤146bpm
-Strides 6x
+Warmup
+- 2.5km ≤147bpm
+Strides 4x
 - 20s 160-175bpm
 - 40s ≤140bpm
+Threshold 3x
+- 2km 163-168bpm
+- 90s ≤140bpm
+Cooldown
+- 2km ≤140bpm
 """
 
 [[workout]]
@@ -56,12 +60,10 @@ steps = """
 
 [[workout]]
 date = "2026-12-06"
-name = "W49 周日 长距离 29 km（末 9 km 马配）"
+name = "W49 周日 长距离 30 km（末 10 km 马配）"
 steps = """
 Easy
-- 19km 140-148bpm
-Transition
-- 1km 150-157bpm
+- 20km 140-148bpm
 Marathon pace
-- 9km 158-163bpm
+- 10km 158-163bpm
 """
