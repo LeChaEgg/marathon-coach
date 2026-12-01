@@ -20,7 +20,9 @@ DIM_LABEL = {"aerobic": "有氧", "threshold": "阈值", "speed": "速度", "end
 MIN_HRR = 0.40
 W_CAP = 20.0  # cap per-run evidence weight in rolling state
 RECOVERY_SKIP_S = 120  # HR stays elevated after a rep; those bins would understate aerobic ability
-THR_REP_MIN_S, THR_REP_MAX_S = 240, 900  # threshold reps (4–15 min); shorter/longer are speed/continuous
+THR_REP_MIN_S, THR_REP_MAX_S = 180, 900  # threshold reps (3–15 min); shorter/longer are speed/continuous. 3–4 min reps (e.g. 1000 m
+# VO2 reps run below the speed HR floor) count too: their first-2-min skip shrinks to 40 % of the rep (THR_REP_SKIP_FRAC)
+THR_REP_SKIP_FRAC = 0.4
 THR_REP_SKIP_S = 120  # HR lags speed: leave out the first 2 min of each rep
 THR_REP_MIN_N = 3
 # single-run scatter of each dimension around the rolling state (VDOT points), calibrated 2026-10 on Apple-era runs
@@ -167,7 +169,7 @@ def score_run(S, m, cfg, rhr, rhr_src, wx):
             continue
         if any(S.t[a] < e and S.t[b] > c for c, e in cont):
             continue
-        a2 = S.idx_at_mt(S.mt_cum[a] + THR_REP_SKIP_S)
+        a2 = S.idx_at_mt(S.mt_cum[a] + min(THR_REP_SKIP_S, THR_REP_SKIP_FRAC * (r.get("mt") or 0)))
         if b - a2 < 30:
             continue
         sg = S.seg(a2, b)

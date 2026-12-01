@@ -931,7 +931,7 @@ def score_trend(ctx, weeks):
     out = [f"**跑力评分趋势（周末状态值，VDOT 刻度；{gl} ≈ {need}" + (f"，准备线 {ref:g}" if ref else "") + "）**\n",
            md_table(hdr, rows),
            f"\n综合 {spark(comps)}；* = 该维度42天内无新证据，沿用90天内的旧值。趋势图见训练中心「能力」页（`python3 -m coach serve`）。\n"]
-    return out + week_change_lines(ctx, weeks[-1]) + readiness_lines(ctx, weeks[-1]["we"])
+    return out + week_change_lines(ctx, weeks[-1]) + vo2_thr_lines(ctx, weeks[-1]["we"]) + readiness_lines(ctx, weeks[-1]["we"])
 
 
 def week_change_lines(ctx, wk):
@@ -954,6 +954,33 @@ def week_change_lines(ctx, wk):
     return ["\n**能力变化（状态跑力，± 为标准误；|变化| < 1 个标准误 = 看不出，1–2 = 倾向，≥2 = 明确）**\n",
             md_table(["子项", "本周初 → 周末", "本周变化", "本周新证据(次)", "近 4 周变化", "单次波动"], rows),
             "\n“看不出变化”= 本周的新证据太少，分不清是真变化还是测量误差，不等于没变化。单次跑力波动 ±1.5–2.5 分，一周只有 1–2 次新证据时要变化 ≥2 倍标准误才算“明确”，而真实的周进步常 <1 分，所以多数周只能写“看不出变化”；以近 4 周为主、本周为辅。\n"]
+
+
+def vo2_thr_lines(ctx, we, lookback=56, horizon=14):
+    """VO₂ 课（有速度证据的跑步）后阈值状态的变化：检验“每周一节 VO₂ 是否在抬高阈值”。
+    d0 = 课前一天，d1 = 课后 14 天（不足 14 天取至今）。这期间的阈值课也在贡献，所以只看方向和多次累计，不归因给单次 VO₂。"""
+    runs = ctx.runs()
+    out = []
+    for m in runs:
+        d = parse_date(m["date"])
+        if not (we - dt.timedelta(days=lookback) <= d <= we) or not (m.get("score") or {}).get("dims", {}).get("speed"):
+            continue
+        d1 = min(d + dt.timedelta(days=horizon), we)
+        if d1 <= d:
+            continue
+        c = state_change(runs, d - dt.timedelta(days=1), d1, ctx.cfg).get("threshold")
+        if c:
+            out.append((m, d1, c))
+    if not out:
+        return []
+    rows = [[m["date"], f"{m['score']['dims']['speed']['min']:.0f}", f"{c['v0']:.1f} → {c['v1']:.1f}",
+             f"{(d1 - parse_date(m['date'])).days} 天", f"{c['delta']:+.2f} ±{c['se']:.2f}｜{change_verdict(c['delta'], c['se'])}"]
+            for m, d1, c in out]
+    tot = sum(c["delta"] for _, _, c in out) / len(out)
+    return ["\n**VO₂ 课后的阈值状态（近 8 周，每节 VO₂ 课前一天 → 课后 14 天）**\n",
+            md_table(["VO₂ 课日期", "快段分钟", "阈值状态", "间隔", "变化 ± 标准误"], rows),
+            f"\n平均每节 VO₂ 课后 14 天阈值状态 {tot:+.2f} 分（n={len(out)}）。这段时间里的阈值课也在贡献，不能全归功于 VO₂；"
+            "看多次累计的方向：连续 4–6 周阈值状态没有起色，就把周三 VO₂ 改回阈值为主。\n"]
 
 
 def readiness_lines(ctx, d):

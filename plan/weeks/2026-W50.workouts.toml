@@ -1,0 +1,68 @@
+# 与 2026-W50.md 对应的结构化课表，由 `python3 -m coach push-plan` 推到 Intervals.icu。
+week = "2026-W50"
+
+[[workout]]
+date = "2026-12-08"
+load = 46
+name = "W50 周二 轻松跑 12 km"
+steps = """
+- 12km ≤142bpm
+"""
+
+[[workout]]
+date = "2026-12-09"
+name = "W50 周三 VO2 6×1000 m"
+steps = """
+Warmup
+- 2.5km ≤147bpm
+Strides 4x
+- 20s 160-175bpm
+- 40s ≤140bpm
+VO2 6x
+- 1km 170-181bpm
+- 2m30s ≤140bpm
+Cooldown
+- 2.5km ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-10"
+load = 30
+name = "W50 周四 恢复跑 8 km"
+steps = """
+- 8km ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-11"
+name = "W50 周五 阈值 3×3 km"
+steps = """
+Warmup
+- 2.5km ≤147bpm
+Strides 4x
+- 20s 160-175bpm
+- 40s ≤140bpm
+Threshold 3x
+- 3km 163-168bpm
+- 2m ≤140bpm
+Cooldown
+- 2km ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-12"
+load = 27
+name = "W50 周六 轻松跑 7 km"
+steps = """
+- 7km ≤135bpm
+"""
+
+[[workout]]
+date = "2026-12-13"
+name = "W50 周日 长距离 31 km（末 10 km 马配）"
+steps = """
+Easy
+- 21km 140-148bpm
+Marathon pace
+- 10km 158-163bpm
+"""
