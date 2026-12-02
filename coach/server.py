@@ -285,11 +285,11 @@ def do_style(body):
     if lv not in LEVELS:
         raise BadRequest("level 需要是 1–5")
     p = ROOT / "athlete.toml"
-    text, n = re.subn(r"(?m)^(aggressiveness\s*=\s*)\d+", rf"\g<1>{lv}", p.read_text())
+    text, n = re.subn(r"(?m)^(aggressiveness\s*=\s*)\d+", rf"\g<1>{lv}", p.read_text(encoding="utf-8"))
     if n != 1:
         raise BadRequest("athlete.toml 里找不到 [plan] aggressiveness")
     with LOCK:
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8", newline="\n")
     return {"ok": True, "level": lv, "name": LEVELS[lv]["name"]}
 
 
@@ -338,7 +338,7 @@ class Handler(BaseHTTPRequestHandler):
                         "plan": PLAN / "weeks", "season": PLAN}.get(kind)
                 if base is None or not NAME_RE.match(name) or not (base / name).is_file():
                     return self._send(404, {"error": "报告不存在"})
-                return self._send(200, {"text": (base / name).read_text()})
+                return self._send(200, {"text": (base / name).read_text(encoding="utf-8")})
             return self._send(404, {"error": "not found"})
         except Exception as e:
             traceback.print_exc()

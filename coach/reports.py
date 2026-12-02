@@ -105,7 +105,7 @@ class Ctx:
         if not p.exists():
             return None
         header = None
-        for line in p.read_text().splitlines():
+        for line in p.read_text(encoding="utf-8").splitlines():
             if line.startswith("| 周次"):
                 header = [c.strip() for c in line.strip("|").split("|")]
             if line.startswith(f"| {label}"):
@@ -115,7 +115,7 @@ class Ctx:
 
     def week_plan(self, label):
         p = PLAN / "weeks" / f"{label}.md"
-        return p.read_text().strip() if p.exists() else None
+        return p.read_text(encoding="utf-8").strip() if p.exists() else None
 
     def countdown(self, d):
         days = (self.race - parse_date(d)).days
@@ -179,10 +179,10 @@ def save(kind, name, text):
     p.parent.mkdir(parents=True, exist_ok=True)
     marker = "\n## 教练结论"
     if p.exists():
-        old = p.read_text()
+        old = p.read_text(encoding="utf-8")
         if marker in old:
             text = text.rstrip() + "\n" + old[old.index(marker):]
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8", newline="\n")
     return p
 
 

@@ -59,7 +59,7 @@ def load_credentials():
         raise SystemExit("找不到 Intervals.icu 凭据：复制 intervals_icu_api.example.txt 为 intervals_icu_api.txt 并填入，"
                          "或设置环境变量 INTERVALS_ICU_ID / INTERVALS_ICU_TOKEN。")
     kv = {}
-    for line in CRED_FILE.read_text().splitlines():
+    for line in CRED_FILE.read_text(encoding="utf-8").splitlines():
         if ":" in line:
             k, v = line.split(":", 1)
             kv[k.strip().lower()] = v.strip()

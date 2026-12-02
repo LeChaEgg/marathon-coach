@@ -28,7 +28,7 @@ DROP_KEYS = {"skyline_chart_bytes", "icu_athlete_id", "external_id", "oauth_clie
 
 def _load(path, default):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return default
 
@@ -36,7 +36,7 @@ def _load(path, default):
 def _save(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     tmp.replace(path)
 
 
@@ -76,7 +76,7 @@ def streams(aid):
     p = D_STREAMS / f"{aid}.json.gz"
     if not p.exists():
         return None
-    with gzip.open(p, "rt") as f:
+    with gzip.open(p, "rt", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -88,7 +88,7 @@ def feedback():
     if not F_FEEDBACK.exists():
         return []
     out = []
-    for line in F_FEEDBACK.read_text().splitlines():
+    for line in F_FEEDBACK.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line:
             try:
@@ -108,7 +108,7 @@ def type_overrides():
 
 def add_feedback(entry):
     F_FEEDBACK.parent.mkdir(parents=True, exist_ok=True)
-    with open(F_FEEDBACK, "a") as f:
+    with open(F_FEEDBACK, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
@@ -226,7 +226,7 @@ def sync(full=False, fetch_streams=True, quiet=False):
                       {"analyzed": a.get("analyzed"), "icu_intervals": d.get("icu_intervals"),
                        "icu_groups": d.get("icu_groups"), "description": d.get("description"),
                        "start_latlng": _start_latlng(s)})
-                with gzip.open(D_STREAMS / f"{a['id']}.json.gz", "wt") as f:
+                with gzip.open(D_STREAMS / f"{a['id']}.json.gz", "wt", encoding="utf-8", newline="\n") as f:
                     json.dump({x["type"]: x.get("data") for x in s if not x.get("allNull") and x["type"] != "latlng"}, f)
                 n_det += 1
             except ApiError as e:

@@ -153,7 +153,7 @@ CONCLUSION = "\n## 教练结论"
 def _conclusion(path):
     if not path.exists():
         return None
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     i = text.find(CONCLUSION)
     if i < 0:
         return None
@@ -275,7 +275,7 @@ def render(ctx, report_base="runs/", published=False):
     data["report_base"] = report_base
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     lb = data["labels"]
-    html = (TEMPLATES / "dashboard.html").read_text().replace("/*__DATA__*/null", blob.replace("</", "<\\/"))
+    html = (TEMPLATES / "dashboard.html").read_text(encoding="utf-8").replace("/*__DATA__*/null", blob.replace("</", "<\\/"))
     for k, v in (("{{GOAL}}", lb["goal"]), ("{{BASE}}", lb["baseline"]), ("{{PREV}}", lb["previous"])):
         html = html.replace(k, v)
     return html
@@ -283,5 +283,5 @@ def render(ctx, report_base="runs/", published=False):
 
 def write(sync_err=None):
     HTML_OUT.parent.mkdir(parents=True, exist_ok=True)
-    HTML_OUT.write_text(render(Ctx(sync_err)))
+    HTML_OUT.write_text(render(Ctx(sync_err)), encoding="utf-8", newline="\n")
     return [HTML_OUT]

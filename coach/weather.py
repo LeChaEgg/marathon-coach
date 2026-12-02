@@ -63,7 +63,7 @@ def _path(lat, lon):
 
 def load(lat, lon):
     try:
-        return json.loads(_path(lat, lon).read_text())
+        return json.loads(_path(lat, lon).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {"hours": {}, "final_until": None}
 
@@ -72,7 +72,7 @@ def _save(lat, lon, obj):
     p = _path(lat, lon)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, separators=(",", ":")))
+    tmp.write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8", newline="\n")
     tmp.replace(p)
 
 
