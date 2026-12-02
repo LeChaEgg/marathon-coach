@@ -7,7 +7,7 @@ import time
 
 from . import weather
 from .api import ApiError, Intervals
-from .config import DATA, JOURNAL, load_config
+from .config import DATA, JOURNAL, atomic_replace, load_config
 from .metrics import METRICS_VERSION, analyze_run, is_placeholder, is_run, score_key
 from .util import parse_date, today
 
@@ -37,7 +37,7 @@ def _save(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
-    tmp.replace(path)
+    atomic_replace(tmp, path)
 
 
 def log(msg):

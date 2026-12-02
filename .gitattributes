@@ -1,1 +1,4 @@
+* text=auto eol=lf
+*.gz binary
+*.png binary
 journal/feedback.jsonl merge=union

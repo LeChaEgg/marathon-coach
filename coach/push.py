@@ -20,10 +20,9 @@ steps 是 Intervals.icu 的 workout builder 语法，只用心率目标（同一
 """
 import datetime as dt
 import re
-import tomllib
 
 from .api import ApiError, Intervals
-from .config import PLAN, load_config
+from .config import PLAN, load_config, read_toml
 
 PREFIX = "coach-"
 
@@ -64,8 +63,7 @@ def load_week(label, cfg):
     path = PLAN / "weeks" / f"{label}.workouts.toml"
     if not path.exists():
         raise SystemExit(f"找不到 {path.relative_to(PLAN.parent)}：周复盘时和 {label}.md 一起写结构化课表。")
-    with open(path, "rb") as f:
-        doc = tomllib.load(f)
+    doc = read_toml(path)
     if doc.get("week") != label:
         raise SystemExit(f"{path.name} 里的 week = {doc.get('week')!r}，应为 {label!r}。")
     mon, sun = week_dates(label)

@@ -7,7 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .config import DATA
+from .config import DATA, atomic_replace
 from .util import mean, parse_date, today
 
 D_WEATHER = DATA / "weather"
@@ -73,7 +73,7 @@ def _save(lat, lon, obj):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8", newline="\n")
-    tmp.replace(p)
+    atomic_replace(tmp, p)
 
 
 def _get(url, params):

@@ -24,6 +24,8 @@
 ### 0. 前置条件
 
 - **Python 3.11 或更新**（用到标准库 `tomllib`）：`python3 --version`
+  - **Windows**：官网安装包或 `winget install Python.Python.3.12`；命令里的 `python3` 换成 `python`（或 `py -3`）。Windows 自带的 `python3` 只是应用商店占位程序，装好前运行会直接退出。文件读写已统一 UTF-8，不需要设 `PYTHONUTF8`。
+  - macOS / Linux：用 `python3`。
 - 一个 [Intervals.icu](https://intervals.icu) 账号，并且你的手表/平台（Garmin、Apple Watch、Strava 等）已经同步到里面
 - 一个能读本仓库的 AI agent：Claude Code 或 Cursor。它读 `AGENTS.md`（项目规则）和 `.cursor/skills/`（三个流程的步骤）。不用 agent 也能用，命令行和网页照样可用，只是没有教练结论。
 

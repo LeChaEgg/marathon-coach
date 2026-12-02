@@ -14,8 +14,12 @@ def load_config():
     path = ROOT / "athlete.toml"
     if not path.exists():
         raise SystemExit("找不到 athlete.toml。先运行 `python3 -m coach init` 从 athlete.example.toml 生成，再按自己的情况修改。")
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    return read_toml(path)
+
+
+def read_toml(path):
+    """按 UTF-8 读 TOML；Windows 记事本保存的 UTF-8 BOM 会让 tomllib 报错，先去掉。"""
+    return tomllib.loads(Path(path).read_bytes().decode("utf-8-sig"))
 
 
 # ---- 与运动员相关的文案/日期都从 athlete.toml 读取，代码里不写死个人信息
@@ -59,7 +63,7 @@ def load_credentials():
         raise SystemExit("找不到 Intervals.icu 凭据：复制 intervals_icu_api.example.txt 为 intervals_icu_api.txt 并填入，"
                          "或设置环境变量 INTERVALS_ICU_ID / INTERVALS_ICU_TOKEN。")
     kv = {}
-    for line in CRED_FILE.read_text(encoding="utf-8").splitlines():
+    for line in CRED_FILE.read_text(encoding="utf-8-sig").splitlines():
         if ":" in line:
             k, v = line.split(":", 1)
             kv[k.strip().lower()] = v.strip()
@@ -68,3 +72,16 @@ def load_credentials():
     if not aid or not tok:
         raise SystemExit("intervals_icu_api.txt 需要两行：`id: iXXXX` 和 `token: XXXX`")
     return aid, tok
+
+
+def atomic_replace(tmp, dst, tries=10):
+    """tmp 改名覆盖 dst。Windows 上目标文件正被别的进程（训练中心页面、杀毒软件）打开时 replace 会 PermissionError，短暂重试。"""
+    import time
+    for i in range(tries):
+        try:
+            Path(tmp).replace(dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.1 * (i + 1))
