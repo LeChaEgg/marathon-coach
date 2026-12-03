@@ -456,7 +456,7 @@ def wx_line(sc):
     if not wx:
         return "天气：无数据，未做温湿度修正"
     return (f"天气（{wx['loc']}，Open-Meteo 逐小时{'' if wx.get('final') else '·近期值可能修订'}）：气温 {wx['temp']:.1f}°C、"
-            f"露点 {wx['dew']:.1f}°C、湿度 {wx['rh']:.0f}%、体感 {wx['feels']:.1f}°C、风 {wx['wind']:.0f} km/h、"
+            f"露点 {wx['dew']:.1f}°C、湿度 {wx['rh']:.0f}%、体感 {wx['feels']:.1f}°C、风 {wx['wind'] / 3.6:.1f} m/s（10 m 高模型值，跑者高度约 6–7 成）、"
             f"日照 {wx['rad']:.0f} W/m² → 速度热修正 +{sc['heat_adj'] * 100:.1f}%")
 
 
