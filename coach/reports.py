@@ -1215,6 +1215,9 @@ def weekly(ws=None, sync_err=None):
         env = (last * st["deload"][0], last * st["deload"][1], f"已连续 {build_weeks} 周加量，建议减量周")
     else:
         env = (last * 1.0, last * (1 + st["ramp"]), f"常规递增 ≤{st['ramp'] * 100:.0f}%")
+    if st.get("max_week_km") and env[1] > st["max_week_km"]:
+        cap = st["max_week_km"]
+        env = (min(env[0], cap), cap, env[2] + f"；周跑量硬上限 {cap} km（`athlete.toml [plan] max_week_km`）")
     L.append(f"## 9. 下周（{nwk}，{nws} 起）规则建议\n")
     L.append(f"- 激进程度：**{lv} {st['name']}**（`athlete.toml [plan]`；只影响负荷规则，疼痛/红旗规则不变）")
     L.append(f"- 跑量区间：**{env[0]:.0f}–{env[1]:.0f} km**（{env[2]}）")

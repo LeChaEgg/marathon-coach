@@ -57,6 +57,9 @@ lon = 139.7
 # 只改变跑量/负荷规则；疼痛与红旗规则在所有档位都不变。可在训练中心「赛季」页调整。
 [plan]
 aggressiveness = 3
+# 可选硬上限（所有档位都生效）：
+# max_week_km = 92
+# max_quality = 2
 
 # 目标准备度（coach/readiness.py）：回到自己历史峰值以内的每 1 分算 1 份代价，超过峰值的每 1 分算 above_peak_cost 份
 [readiness]

@@ -18,7 +18,7 @@ from .config import JOURNAL, PLAN, REPORTS, ROOT
 from .metrics import QUALITY_TYPES, TYPE_LABEL
 from .reports import WD, Ctx, label_type, load_context, week_summary, zone_minutes
 from .scoring import rolling_state
-from .style import LEVELS, level as plan_level, summary as style_summary
+from .style import LEVELS, capped as style_capped, level as plan_level, summary as style_summary
 from .util import iso_week_label, mean, pace_s, parse_date, today, week_start
 
 APP = Path(__file__).resolve().parent / "templates" / "app.html"
@@ -182,7 +182,7 @@ def state_view(sync_err=None):
         "today": day_view(ctx, t), "latest": dashboard._latest_run(ctx, data), "week": week_view(ctx, t),
         "season": dashboard._season(ctx, data),
         "style": {"level": plan_level(ctx.cfg),
-                  "levels": [{"lv": k, "name": p["name"], "params": [list(x) for x in style_summary(p)]} for k, p in LEVELS.items()]},
+                  "levels": [{"lv": k, "name": p["name"], "params": [list(x) for x in style_summary(p)]} for k, p in style_capped(ctx.cfg).items()]},
         "reports": _report_index(), "version": version(), "sync_error": sync_err,
         "zones": {"bounds": ctx.cfg["hr"]["zones"], "names": ctx.cfg["hr"]["zone_names"]},
         "types": [{"k": k, "name": TYPE_LABEL.get(k, k)} for k in RUN_TYPES],

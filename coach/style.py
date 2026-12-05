@@ -33,9 +33,20 @@ def level(cfg):
     return max(1, min(5, lv))
 
 
-def style(cfg):
-    lv = level(cfg)
-    return lv, LEVELS[lv]
+def style(cfg, lv=None):
+    """Level preset, then hard caps from [plan] (max_week_km, max_quality) that hold at every level."""
+    lv = level(cfg) if lv is None else lv
+    p = dict(LEVELS[lv])
+    pc = cfg.get("plan") or {}
+    if pc.get("max_quality"):
+        p["quality"] = min(p["quality"], int(pc["max_quality"]))
+    p["max_week_km"] = pc.get("max_week_km")
+    return lv, p
+
+
+def capped(cfg):
+    """Every level with this athlete's hard caps applied (for the level picker)."""
+    return {k: style(cfg, k)[1] for k in LEVELS}
 
 
 def summary(p):
@@ -47,6 +58,7 @@ def summary(p):
         ("减量周", f"连续加量 {p['build_weeks']} 周后，降到 {p['deload'][0] * 100:.0f}–{p['deload'][1] * 100:.0f}%"),
         ("长距离上限", f"≤ 周跑量 {p['long_pct'] * 100:.0f}%，且 ≤ 近4周最长 +{p['long_step']} km"),
         ("每周质量课", f"≤{p['quality']} 次"),
+        *([("周跑量硬上限", f"{p['max_week_km']} km")] if p.get("max_week_km") else []),
         ("与赛季计划", POLICY[p["plan_policy"]]),
         ("客观黄灯时", p["yellow_cut"]),
     ]

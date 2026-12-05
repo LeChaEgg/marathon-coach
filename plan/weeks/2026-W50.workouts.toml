@@ -4,9 +4,12 @@ week = "2026-W50"
 [[workout]]
 date = "2026-12-08"
 load = 46
-name = "W50 周二 轻松跑 12 km"
+name = "W50 周二 轻松跑 12 km + 加速跑"
 steps = """
 - 12km ≤142bpm
+Strides 5x
+- 20s 160-178bpm
+- 60s ≤140bpm
 """
 
 [[workout]]
@@ -41,10 +44,13 @@ steps = """
 [[workout]]
 date = "2026-12-11"
 load = 55
-name = "W50 周五 中长有氧 14 km"
+name = "W50 周五 中长有氧 14 km + 加速跑"
 steps = """
 - 10km ≤142bpm
 - 4km ≤146bpm
+Strides 5x
+- 20s 160-178bpm
+- 60s ≤140bpm
 """
 
 [[workout]]
