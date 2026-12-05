@@ -299,8 +299,9 @@ def rolling_state(metrics, d, cfg):
                               "age": (d - parse_date(last)).days,
                               "coef": {k: x / den for k, x in wts_by_run.items()}}
                 break
-    wts = sc_cfg.get("weights", {"aerobic": 0.4, "threshold": 0.3, "speed": 0.3})
-    have = [k for k in DIMS if k in state]
+    # state composite includes endurance (a single run's composite does not: one run rarely has all four)
+    wts = sc_cfg.get("weights", {"aerobic": 0.3, "threshold": 0.4, "speed": 0.1, "endurance": 0.2})
+    have = [k for k in DIMS + ("endurance",) if k in state and wts.get(k)]
     if have:
         tw = sum(wts.get(k, 0) for k in have)
         comp = sum(state[k]["v"] * wts.get(k, 0) for k in have) / tw if tw else None

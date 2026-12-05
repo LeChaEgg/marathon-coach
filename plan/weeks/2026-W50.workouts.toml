@@ -11,18 +11,23 @@ steps = """
 
 [[workout]]
 date = "2026-12-09"
-name = "W50 周三 VO2 6×1000 m"
+name = "W50 周三 阈值 3×3 km + 4×600 m"
 steps = """
 Warmup
 - 2.5km ≤147bpm
 Strides 4x
 - 20s 160-175bpm
 - 40s ≤140bpm
-VO2 6x
-- 1km 170-181bpm
-- 2m30s ≤140bpm
+Threshold 3x
+- 3km 163-168bpm
+- 2m ≤140bpm
+Jog
+- 3m ≤140bpm
+Sharpen 4x
+- 0.6km 165-178bpm
+- 0.2km ≤140bpm
 Cooldown
-- 2.5km ≤140bpm
+- 1.5km ≤140bpm
 """
 
 [[workout]]
@@ -35,18 +40,11 @@ steps = """
 
 [[workout]]
 date = "2026-12-11"
-name = "W50 周五 阈值 3×3 km"
+load = 55
+name = "W50 周五 中长有氧 14 km"
 steps = """
-Warmup
-- 2.5km ≤147bpm
-Strides 4x
-- 20s 160-175bpm
-- 40s ≤140bpm
-Threshold 3x
-- 3km 163-168bpm
-- 2m ≤140bpm
-Cooldown
-- 2km ≤140bpm
+- 10km ≤142bpm
+- 4km ≤146bpm
 """
 
 [[workout]]

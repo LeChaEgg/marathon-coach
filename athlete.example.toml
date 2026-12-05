@@ -73,7 +73,7 @@ rest_hr_fallback = 60          # wellness 与 Intervals 都没有静息心率时
 aerobic_hr = [115, 155]        # 有氧维度：60s 稳态片段的心率范围
 threshold_hr = [150, 168]      # 阈值维度：连续 ≥10 分钟落在此范围
 speed_hr_floor = 163           # 速度维度：快段后 60% 的平均心率下限
-weights = { aerobic = 0.4, threshold = 0.3, speed = 0.3 }   # 状态跑力的维度权重
+weights = { aerobic = 0.3, threshold = 0.4, speed = 0.1, endurance = 0.2 }   # 状态跑力的维度权重
 half_life_days = 14
 window_days = 42
 noise_sd = { aerobic = 1.6, threshold = 2.5, speed = 2.2, endurance = 1.5 }   # 单次跑力相对状态的波动（VDOT 分）；作者校准值，样本小
