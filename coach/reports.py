@@ -562,9 +562,11 @@ def _no_evidence_reason(k, m, ctx):
             lo, hi = min(r["mt"] for r in short), max(r["mt"] for r in short)
             return (f"{len(short)} 个快段只有 {lo:.0f}–{hi:.0f} 秒，短于 {REP_MIN_S} 秒不计分"
                     "（心率跟不上速度，会高估摄氧量）；算神经肌肉/速度经济性刺激")
+        if ok and len([r for r in ok if r["mt"] < 150]) == len(ok) and len(ok) < 3:
+            return f"只有 {len(ok)} 个 2–2.5 分钟的快段，短快段要 ≥3 组才计分（心率滞后外推需要多组互相印证）"
         if ok:
-            return f"{len(ok)} 个快段时长够，但后段心率未达 {cfg['speed_hr_floor']}，外推不可靠"
-        return "没有 2.5–12 分钟的快段"
+            return f"{len(ok)} 个快段时长够，但校正心率滞后后的稳态心率未达 {cfg['speed_hr_floor']}，或心率曲线拟合不好，外推不可靠"
+        return "没有 2–12 分钟的快段"
     if k == "threshold":
         z3 = m.get("sustained_z3_min") or 0
         nr = len([r for r in reps if THR_REP_MIN_S <= (r.get("mt") or 0) <= THR_REP_MAX_S])

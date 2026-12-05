@@ -6,10 +6,11 @@ through heart-rate reserve (Swain: %HRR ≈ %VO2R):
     VO2max ≈ 3.5 + (VO2cost(v) − 3.5) / %HRR,   VO2cost = Daniels running cost (ml/kg/min)
 
 Dimensions use different parts of a run: aerobic (steady 60 s bins), threshold (≥10 min continuous
-Z3–Z4, or ≥3 reps of 4–15 min), speed (2.5–12 min reps near max HR, also checked against Daniels race formula) and endurance
+Z3–Z4, or ≥3 reps of 4–15 min), speed (2–12 min reps near max HR, HR lag-corrected, also checked against Daniels race formula) and endurance
 (last third vs first third of ≥60 min runs). Details and limits: docs/methodology.md.
 """
 import datetime as dt
+import math
 
 from .metrics import _ffill, _rolling, vdot
 from .util import mean, median, parse_date, stdev
@@ -29,7 +30,13 @@ THR_REP_MIN_N = 3
 # (robust sd of run − state: aerobic ~1.4–1.8, threshold ~1.9–3.5, speed ~1.9–2.3, endurance ~0.9–2.0; small n)
 NOISE_SD = {"aerobic": 1.6, "threshold": 2.5, "speed": 2.2, "endurance": 1.5}
 THR_REP_DISCOUNT = 0.7  # rep-based threshold evidence extrapolates from less data than a continuous block
-REP_MIN_S, REP_MAX_S = 150, 720  # shorter reps: HR lags speed, estimate inflates (2:20 reps gave ~58)
+REP_MIN_S, REP_MAX_S = 120, 720  # speed reps; HR is lag-corrected (below), so 600 m (~2:20) reps count too
+# HR lag on speed reps: HR(t) = Hss + (H0 − Hss)·exp(−(t − D)/τ) for t ≥ D. τ and D fitted 2026-12 on 22 Apple-era reps
+# (93–229 s, 3:42–4:05/km): τ = 65 s, D = 20 s, mean residual 1.0 bpm². Using Hss instead of the measured HR removes
+# the lag inflation; fitting only the first 140 s of the 1000 m reps gave the same VDOT as the full rep (−0.05 ± 0.46).
+HR_TAU_S, HR_DELAY_S = 65.0, 20.0
+HR_FIT_MAX_RMSE = 3.0  # bpm; a worse fit (GPS/HR dropout, pace change mid-rep) falls back or is skipped
+SHORT_REP_S, SHORT_REP_MIN_N = 150, 3  # reps shorter than this count only with lag correction and ≥3 of them
 
 
 def vo2_cost(v):
@@ -47,6 +54,32 @@ def vo2_est(v, hr, rhr, hrmax):
     if not v or p is None or p < MIN_HRR or p > 1.02:
         return None
     return 3.5 + (vo2_cost(v) - 3.5) / p
+
+
+def hr_steady(S, a, b, tau=HR_TAU_S, delay=HR_DELAY_S):
+    """Steady-state HR a rep was heading for (first-order lag fit with fixed tau/delay, H0 and Hss free).
+    Returns (Hss, rmse) or None when there are too few samples after the delay."""
+    t0, xs = S.t[a], []
+    for k in range(a, b + 1):
+        t = S.t[k] - t0
+        if t >= delay and S.hr[k]:
+            xs.append((t, S.hr[k]))
+    if len(xs) < 20 or xs[-1][0] - delay < 60:
+        return None
+    s11 = s12 = s22 = y1 = y2 = 0.0
+    rows = []
+    for t, h in xs:
+        e = math.exp(-(t - delay) / tau)
+        p, q = 1 - e, e
+        rows.append((p, q, h))
+        s11 += p * p; s12 += p * q; s22 += q * q; y1 += p * h; y2 += q * h
+    det = s11 * s22 - s12 * s12
+    if abs(det) < 1e-9:
+        return None
+    hss = (y1 * s22 - y2 * s12) / det
+    h0 = (s11 * y2 - s12 * y1) / det
+    rmse = math.sqrt(sum((hss * p + h0 * q - h) ** 2 for p, q, h in rows) / len(rows))
+    return hss, rmse
 
 
 def _gap(sg):
@@ -200,16 +233,28 @@ def score_run(S, m, cfg, rhr, rhr_src, wx):
             continue
         late = [S.hr[k] for k in range(a + int(0.4 * (b - a)), b + 1) if S.hr[k]]
         hr_late = mean(late)
-        if not hr_late or hr_late < sc["speed_hr_floor"]:
+        if not hr_late:
+            continue
+        ss = hr_steady(S, a, b)
+        if ss and ss[1] <= HR_FIT_MAX_RMSE:
+            hr_use = max(ss[0], hr_late)  # lag-corrected; never below what was measured
+        elif (r.get("mt") or 0) >= SHORT_REP_S:
+            hr_use = hr_late  # no usable fit: old rule, only for reps long enough to be near steady
+        else:
+            continue
+        if hr_use < sc["speed_hr_floor"]:
             continue
         sg = S.seg(a, b)
         v_eq = (_gap(sg) or r["speed"]) * f
-        e = vo2_est(v_eq, hr_late, rhr, hrmax)
+        e = vo2_est(v_eq, hr_use, rhr, hrmax)
         perf = vdot(v_eq * sg["mt"], sg["mt"]) if sg["mt"] else None
         v = max(x for x in (e, perf) if x) if (e or perf) else None
         if v:
-            segs.append({"start_s": S.t[a], "mt": sg["mt"], "pace": 1000 / sg["speed"], "hr": hr_late,
-                         "est": e, "perf": perf, "v": v})
+            segs.append({"start_s": S.t[a], "mt": sg["mt"], "pace": 1000 / sg["speed"], "hr": hr_use,
+                         "hr_late": hr_late, "hr_ss": ss[0] if ss else None, "est": e, "perf": perf, "v": v})
+    short = [x for x in segs if x["mt"] < SHORT_REP_S]
+    if 0 < len(short) < SHORT_REP_MIN_N:  # one or two short reps: too little to trust the lag extrapolation
+        segs = [x for x in segs if x["mt"] >= SHORT_REP_S]
     if segs:
         tot = sum(x["mt"] for x in segs)
         dims["speed"] = {"v": sum(x["v"] * x["mt"] for x in segs) / tot, "min": tot / 60,
