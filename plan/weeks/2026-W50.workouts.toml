@@ -7,14 +7,14 @@ load = 46
 name = "W50 周二 轻松跑 12 km + 加速跑"
 steps = """
 - 12km ≤142bpm
-Strides 5x
+Strides 6x
 - 20s 160-178bpm
 - 60s ≤140bpm
 """
 
 [[workout]]
 date = "2026-12-09"
-name = "W50 周三 阈值 3×3 km + 4×600 m"
+name = "W50 周三 阈值 3×4 km（状态好 +3×600 m）"
 steps = """
 Warmup
 - 2.5km ≤147bpm
@@ -22,15 +22,10 @@ Strides 4x
 - 20s 160-175bpm
 - 40s ≤140bpm
 Threshold 3x
-- 3km 163-168bpm
+- 4km 165-171bpm
 - 2m ≤140bpm
-Jog
-- 3m ≤140bpm
-Sharpen 4x
-- 0.6km 165-178bpm
-- 0.2km ≤140bpm
 Cooldown
-- 1.5km ≤140bpm
+- 2km ≤140bpm
 """
 
 [[workout]]
@@ -38,19 +33,16 @@ date = "2026-12-10"
 load = 30
 name = "W50 周四 恢复跑 8 km"
 steps = """
-- 8km ≤140bpm
+- 8km ≤138bpm
 """
 
 [[workout]]
 date = "2026-12-11"
-load = 55
-name = "W50 周五 中长有氧 14 km + 加速跑"
+load = 58
+name = "W50 周五 有氧稳态 14 km"
 steps = """
-- 10km ≤142bpm
-- 4km ≤146bpm
-Strides 5x
-- 20s 160-178bpm
-- 60s ≤140bpm
+- 2km ≤142bpm
+- 12km 142-150bpm
 """
 
 [[workout]]
