@@ -116,6 +116,8 @@ def main():
     lg.add_argument("--fatigue")
     lg.add_argument("--fuel")
     lg.add_argument("--type", help="修正跑步类型：easy recovery long long_quality tempo threshold interval race short")
+    lg.add_argument("--strength", choices=["A", "B", "C", "a", "b", "c"], help="这条记录是力量课：A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心")
+    lg.add_argument("--soreness", type=float, help="0–10 力量课后/次日的肌肉酸痛（DOMS，不是骨性疼痛）")
     lg.add_argument("--red-flag", action="store_true", help="骨性压痛/跳跃痛/跛行/持续到次日/全身病症")
     lg.add_argument("--note")
 
@@ -144,7 +146,8 @@ def main():
         entry = {k: v for k, v in {
             "date": args.date, "activity": args.activity, "rpe": args.rpe, "pain": args.pain,
             "pain_loc": args.pain_loc, "pain_when": args.pain_when, "gait": args.gait, "fatigue": args.fatigue,
-            "fuel": args.fuel, "type": args.type, "red_flag": args.red_flag or None, "note": args.note,
+            "fuel": args.fuel, "type": args.type,
+            "strength": args.strength.upper() if args.strength else None, "soreness": args.soreness, "red_flag": args.red_flag or None, "note": args.note,
             "logged_at": dt.datetime.now().isoformat(timespec="seconds"),
         }.items() if v is not None}
         store.add_feedback(entry)

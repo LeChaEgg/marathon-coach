@@ -282,7 +282,22 @@ function fbText(f) {
   if (f.fatigue) p.push(`疲劳：${esc(f.fatigue)}`);
   if (f.fuel) p.push(`补给：${esc(f.fuel)}`);
   if (f.type) p.push(`类型改为 ${esc(typeName(f.type))}`);
+  if (f.strength) p.push(`力量 ${esc(tplName(f.strength))}`);
+  if (f.soreness != null) p.push(`肌肉酸 ${+f.soreness}/10`);
   return `${f.red_flag ? '<span class="chip r">红旗</span> ' : ""}${p.map((x) => `<span class="chip">${x}</span>`).join(" ")}${f.note ? `<div style="margin-top:4px">${esc(f.note)}</div>` : ""}`;
+}
+const tplName = (k) => { const t = S.strength && S.strength.templates.find((x) => x.k === k); return t ? `${k} ${t.name}` : "未标注"; };
+const ST_CHIP = { done: ["g", "✓ 已完成"], missed: ["r", "✗ 未完成"], today: ["y", "今天"], todo: ["", "待做"], skip: ["", "未做（选做）"] };
+const stChip = (st) => { const [c, t] = ST_CHIP[st] || ["", st]; return `<span class="chip ${c}">${t}</span>`; };
+function strengthForm(date, activity) {
+  return `<form class="fb" data-activity="${activity || ""}" data-date="${date || ""}">
+    <label>模版<select name="strength"><option value="">–</option>${S.strength.templates.map((t) => `<option value="${t.k}">${t.k} ${esc(t.name)}</option>`).join("")}</select></label>
+    <label>RPE 1–10<input name="rpe" type="number" min="1" max="10" step="0.5" inputmode="decimal"></label>
+    <label>肌肉酸 0–10<input name="soreness" type="number" min="0" max="10" step="0.5" inputmode="decimal"></label>
+    <label>部位<input name="pain_loc" placeholder="如 右大腿前侧、比目鱼肌"></label>
+    <label class="w4">备注<textarea name="note" placeholder="负重、哪组做不完、弹跳后${S.labels.injury}反应、次日酸感…"></textarea></label>
+    <div class="w4" style="text-align:right"><button class="btn primary" type="submit">记录力量反馈</button></div>
+  </form>`;
 }
 const typeName = (k) => (S.types.find((t) => t.k === k) || { name: k }).name;
 function fbList(list, withRun) {
@@ -416,6 +431,7 @@ pages.today = async (arg) => {
       <div id="rep"></div>
     </div>
     <aside class="stack">
+      ${isToday ? strengthTodayCard() : ""}
       <section class="card"><div class="eyebrow">恢复 · 对比 28 天基线</div>${wl}</section>
       <section class="card"><div class="eyebrow">跑步负荷</div>
         <dl class="kv"><dt>近 7 天</dt><dd><b>${f1(L.km7)} km</b> / ${L.runs7} 次</dd><dt>此前 4 周周均</dt><dd>${f1(L.chronic)} km</dd><dt>比值</dt><dd>${L.acwr == null ? "–" : L.acwr.toFixed(2) + " ×"}</dd><dt>连续跑步</dt><dd>${L.streak} 天</dd><dt>CTL / ATL / TSB</dt><dd>${f1(L.ctl, 0)} / ${f1(L.atl, 0)} / ${L.tsb == null ? "–" : sgn(L.tsb, 0)}</dd></dl></section>
@@ -427,6 +443,54 @@ pages.today = async (arg) => {
   ${t.feedback.length ? `<h2 class="sec">近 7 天主观反馈</h2><section class="card">${fbList(t.feedback.slice().reverse(), true)}</section>` : ""}
   ${S.reports.daily.length ? `<p class="cap" style="margin-top:22px">历史晨报：${S.reports.daily.slice().reverse().slice(0, 14).map((d) => `<a href="#/today/${d}">${md5(d)}</a>`).join(" · ")}</p>` : ""}`;
   return { html, mount: async () => { if (t.report) { const h = await reportDetails("daily", t.date + ".md"); const r = $("#rep"); if (r) { r.innerHTML = h; restoreOpen(); } } } };
+};
+
+function strengthTodayCard() {
+  const g = S.strength, w = g.week, td = w.plan.filter((p) => p.date === S.today.date);
+  return `<section class="card"><div class="eyebrow"><a href="#/strength" style="color:inherit">力量 · 本周必做 ${w.req_done}/${w.req}</a></div>
+    ${td.length ? td.map((p) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(tplName(p.template))}${p.optional ? '<span class="sub">（选做）</span>' : ""}</b>${stChip(p.status)}</div><div class="sub">${p.minutes || "?"} 分钟 · ${esc(p.name)}</div>`).join("") : `<div class="sub">今天没有力量课</div>`}
+    <div class="sub" style="margin-top:6px">最近：${["A", "B", "C"].map((k) => `${k} ${g.last[k] ? g.last[k].days + " 天前" : "–"}`).join(" · ")}</div></section>`;
+}
+
+pages.strength = async (arg) => {
+  const g = arg ? await api(`/api/strength?d=${arg}`) : S.strength, w = g.week, hist = g.history;
+  const cur = S.strength.week.label, weeks = hist.map((h) => h.w), i = weeks.indexOf(w.label);
+  const rows = w.plan.map((p) => `<div class="plan-row ${p.status === "today" ? "today" : ""}"><div class="when">周${wdOf(p.date)} ${md5(p.date)}</div><div class="what"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(tplName(p.template))}</b>${p.optional ? '<span class="chip">选做</span>' : ""}${stChip(p.status)}<span class="sub">${p.minutes || "?"} 分钟</span></div>
+    ${p.done ? `<div class="sub">实际：${md5(p.done.date)} ${p.done.minutes}′${p.done.source ? " · 判定：" + esc(p.done.source) : " · 按日期就近匹配"}${p.done.soreness != null ? " · 酸 " + p.done.soreness + "/10" : ""}</div>` : ""}
+    <details class="sec"><summary>动作</summary><div class="md" style="font-size:13px;white-space:pre-line">${esc(p.desc)}</div></details></div></div>`).join("");
+  const recent = g.recent.length ? `<div class="tw"><table><tr><th>日期</th><th class="n">分钟</th><th>模版</th><th>判定</th><th class="n">RPE</th><th class="n">酸痛</th><th>备注</th></tr>${g.recent.map((s) => `<tr><td>${md5(s.date)} 周${wdOf(s.date)}</td><td class="n">${s.minutes}</td><td>${esc(tplName(s.template))}</td><td class="sub">${esc(s.source || "–")}</td><td class="n">${s.rpe ?? "–"}</td><td class="n">${s.soreness ?? "–"}</td><td>${esc(s.note || "")}</td></tr>`).join("")}</table></div>` : `<p class="sub">近 6 周没有同步到力量训练。Hevy 写入 Apple 健康后会以 WeightTraining 出现在这里（先点右上角「同步」）。</p>`;
+  const html = `
+  <div class="hero"><div><div class="eyebrow">力量训练 · 防${S.labels.injury}与长距离后程${w.label === cur ? " · 本周" : ""}</div><h1>${w.label.slice(5)} <span style="color:var(--muted);font-weight:400;font-size:20px">${md5(w.ws)} ~ ${md5(w.we)}</span></h1></div>
+    <div class="pager">${i > 0 ? `<a class="btn sm" href="#/strength/${hist[i - 1].ws}">‹ 上一周</a>` : ""}${w.label !== cur ? `<a class="btn sm" href="#/strength">本周</a>` : ""}${i >= 0 && i < hist.length - 1 ? `<a class="btn sm" href="#/strength/${hist[i + 1].ws}">下一周 ›</a>` : ""}</div></div>
+  <div class="tiles">
+    <div class="tile"><div class="l">必做完成</div><div class="v">${w.req_done}<small>/ ${w.req}</small></div>${w.req ? `<div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, (w.req_done / w.req) * 100)}%"></i></div>` : ""}<div class="s">到今天应完成 ${w.due}</div></div>
+    ${tile("本周记录", w.n, `共 ${w.minutes} 分钟`, "次")}
+    ${tile("各模版", ["A", "B", "C"].map((k) => `${k} ${w.by_template[k].done}/${w.by_template[k].plan}${w.by_template[k].opt ? "+" + w.by_template[k].opt : ""}`).join(" · "), "实际 / 必做（+选做）")}
+    ${tile("连续达标", g.streak, "已结束且有计划的周", "周")}
+    ${tile("距上次（天）", ["A", "B", "C"].map((k) => `${k} ${g.last[k] ? g.last[k].days : "–"}`).join(" · "), g.last_any ? `任意力量课：${md5(g.last_any.date)}，${g.last_any.days} 天前` : "120 天内没有记录")}
+  </div>
+  <div class="cols" style="margin-top:18px">
+    <div class="stack">
+      <section class="card"><div class="eyebrow">本周力量计划与完成</div>${rows || `<div class="sub">plan/weeks/${w.label}.workouts.toml 里没有力量条目（周复盘时由教练按 plan/strength.md 写入并推到 Intervals 日历）。</div>`}${w.extra.length ? `<div class="sub" style="margin-top:8px">计划外：${w.extra.map((s) => `${md5(s.date)} ${s.minutes}′ ${esc(tplName(s.template))}`).join("、")}</div>` : ""}</section>
+      <section class="card"><h2>每周力量次数：计划 vs 实际</h2>${legend([{ name: "实际次数", color: "--s1" }, { name: "必做计划", color: "--neutral" }])}<div class="chart" id="c-str"></div></section>
+      <section class="card"><h2>近 6 周记录</h2>${recent}</section>
+      <details class="sec" data-k="strdoc"><summary>完整方案 plan/strength.md</summary><div class="md">${g.doc ? md(g.doc) : "（文件不存在）"}</div></details>
+    </div>
+    <aside class="stack">
+      <section class="card"><div class="eyebrow">记录力量反馈</div><p class="cap" style="margin-top:0">Apple 健康不带 Hevy 模版名：标一下模版，再填练后或次日的肌肉酸（DOMS，不是骨性疼痛）。</p>${strengthForm(S.today.date)}</section>
+      ${g.rules.length ? `<section class="card"><div class="eyebrow">疼痛降级规则（优先于计划）</div><div class="md" style="font-size:13.5px"><ul>${g.rules.map((r) => `<li>${inline(r)}</li>`).join("")}</ul></div></section>` : ""}
+      <section class="card"><div class="eyebrow">Hevy 模版</div><dl class="kv" style="grid-template-columns:1fr;gap:6px">${g.templates.map((t) => `<div><dt>${t.k} ${esc(t.name)}</dt><dd style="text-align:left">${esc(t.hevy)}</dd></div>`).join("")}</dl></section>
+    </aside>
+  </div>`;
+  const mount = () => {
+    const x = [T(hist[0].ws) - 4 * DAY, T(hist[hist.length - 1].ws) + 10 * DAY], mid = (h) => T(h.ws) + 3 * DAY;
+    chart($("#c-str"), { x, height: 180, yMin: 0, fmt: (v) => v, unit: 7 * DAY, snap: 0.5, xFmt: (xv) => { const h = hist.find((q) => Math.abs(mid(q) - xv) < DAY); return h ? `${h.w.slice(5)}（${md5(h.ws)} 起）` : ""; }, series: [
+      { name: "必做计划", color: "--neutral", type: "bar", opacity: 0.55, pts: hist.filter((h) => h.plan).map((h) => ({ x: mid(h), y: h.plan })), fmt: (p) => p.y + " 次" },
+      { name: "实际", color: "--s1", type: "bar", span: 0.5, pts: hist.filter((h) => !h.future).map((h) => ({ x: mid(h), y: h.done })), fmt: (p) => p.y + " 次" },
+    ] });
+    restoreOpen();
+  };
+  return { html, mount };
 };
 
 pages.week = async (arg) => {
@@ -445,6 +509,7 @@ pages.week = async (arg) => {
     <div class="tile"><div class="l">跑量${w.plan_km ? ` / 目标 ${w.plan_km}` : ""}</div><div class="v">${f1(w.km)}<small>km</small></div>${w.plan_km ? `<div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, (w.km / w.plan_km) * 100)}%"></i></div>` : ""}<div class="s">上周 ${f1(w.prev_km)} · 前 4 周均 ${f1(w.avg4)}</div></div>
     ${tile("跑步次数", w.n, w.mt ? `共 ${fmtMin(w.mt)} · 均 ${fmtPace(w.pace)}/km` : "", "次")}
     ${tile("最长一次", f1(w.long), w.long_plan ? `计划 ${esc(w.long_plan)}` : "", "km")}
+    ${w.label === S.strength.week.label ? tile(`<a href="#/strength" style="color:inherit">力量（必做）</a>`, `${S.strength.week.req_done}<small>/ ${S.strength.week.req}</small>`, `共 ${S.strength.week.n} 次 ${S.strength.week.minutes} 分钟`) : ""}
     ${tile("质量课", w.quality.length, esc(w.quality.join("、")) || (w.key ? `计划：${esc(w.key)}` : ""), "次")}
     <div class="tile"><div class="l">强度分布（心率区间时间）</div><div class="stackbar" style="margin:12px 0 8px">${w.zones.map((z, k) => (z ? `<i style="flex:${z};background:var(--i${k + 1})" title="${zl[k]} ${fmtMin(z)}"></i>` : "")).join("")}</div><div class="s">${w.zones.map((z, k) => `${zl[k]} ${pc(z)}%`).join(" · ")}</div></div>
   </div>
@@ -626,7 +691,7 @@ pages.ability = async () => {
 };
 
 // ------------------------------------------------------------ shell
-const NAV = [["today", "今日"], ["week", "本周"], ["runs", "跑步"], ["season", "赛季"], ["ability", "能力"]];
+const NAV = [["today", "今日"], ["week", "本周"], ["runs", "跑步"], ["strength", "力量"], ["season", "赛季"], ["ability", "能力"]];
 let openKeys = new Set(), renderSeq = 0;
 function restoreOpen() { document.querySelectorAll("details[data-k]").forEach((d) => { if (openKeys.has(d.dataset.k)) d.open = true; }); }
 function parseRoute() { const [, page = "today", arg] = location.hash.split("/"); return [pages[page] ? page : "today", arg ? decodeURIComponent(arg) : undefined]; }

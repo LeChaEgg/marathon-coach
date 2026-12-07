@@ -105,6 +105,15 @@
 
 这些档位是教练经验的分级，不是经过验证的伤病风险阈值。7 天/此前周均的比值与伤病关联的研究证据有限且有争议。疼痛/红旗规则（AGENTS.md）在所有档位都不变。
 
+## 力量训练跟踪（`coach/strength.py`）
+
+- 方案：`plan/strength.md`（三个 Hevy 模版、每周排期、赛季进阶与减载、疼痛降级规则）。
+- 计划：`plan/weeks/<周>.workouts.toml` 里 `type = "WeightTraining"` 的条目，`template` 标模版，`optional = true` 为选做（不计入达标）。`push-plan` 把它们以 external_id `coach-<日期>-strength` 推到 Intervals 日历，与同日跑步互不覆盖。
+- 实际：Intervals.icu 里类型为 WeightTraining / Workout、时长 ≥5 分钟的活动（Hevy → Apple 健康 → Intervals）。
+- 模版判定顺序：journal 里的 `strength` 反馈 > 活动名关键词 > 当天计划的模版 > 未标注。周统计时未标注的课按（必做优先、日期差、时长差）就近配给本周未完成的计划。
+- 指标：必做完成数 / 必做计划数、到今天应完成数、总次数与分钟、各模版次数、各模版距上次天数、连续达标周数（已结束且有计划的周）、练后酸痛（`soreness`，0–10，DOMS，不是骨性疼痛）。
+- 局限：动作、组数、负重只在 Hevy 里，这里不评估力量本身的进步；完成判定依赖同步到的活动，忘记记录会算作未完成。
+
 ## 训练中心与看板
 
 - 训练中心：`python3 -m coach serve`（`coach/server.py` + `coach/templates/app.html`，纯标准库 + 原生 JS/SVG），默认 http://127.0.0.1:8787。每次请求都实时读取本地缓存、报告、计划和反馈，页面每几秒检查一次文件变化并自动刷新。

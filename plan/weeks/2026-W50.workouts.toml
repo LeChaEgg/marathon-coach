@@ -62,3 +62,61 @@ Easy
 Marathon pace
 - 10km 158-163bpm
 """
+
+# ---- 力量（plan/strength.md；Hevy 记录 → Apple 健康 → Intervals.icu）
+
+[[workout]]
+date = "2026-12-08"
+type = "WeightTraining"
+template = "B"
+minutes = 20
+name = "W50 周二 力量 B 小腿肌腱+后链激活"
+steps = """
+跑后做，只激活不练酸（Hevy：Marathon - Calf & Activation）
+B1 弹性跳 2×20s（晨检胫骨按压≤1、单脚跳无痛才做；软地面）
+B2 屈膝单腿静力提踵 3×30–45s/侧
+B3 单腿臀桥 3×12/侧
+B4 弹力带侧步走 2×15/侧
+B5 勾脚尖 2×12–15（微热即停）
+"""
+
+[[workout]]
+date = "2026-12-09"
+type = "WeightTraining"
+template = "C"
+minutes = 15
+name = "W50 周三 核心 C"
+steps = """
+阈值课后 2 小时内或晚上（Hevy：Marathon - Runner Core）
+C1 死虫 3×10/侧
+C2 侧平板 3×25–30s/侧（哥本哈根用膝盖架凳短力臂版）
+C3 帕洛夫推举 3×10/侧
+C4 鸟狗 2×10/侧
+"""
+
+[[workout]]
+date = "2026-12-10"
+type = "WeightTraining"
+template = "A"
+minutes = 30
+name = "W50 周四 力量 A 下肢（入门轻量）"
+steps = """
+恢复跑后做，每组留 3 次余力（Hevy：Marathon - Legs Heavy）
+A1 保加利亚分腿蹲 2×8/侧 自重或轻哑铃（右大腿前侧≥2/10 去掉）
+A2 单腿罗马尼亚硬拉 2×8/侧 轻哑铃
+A3 屈膝负重提踵 3×12 负重中等，下放 3 秒
+A4 单腿直腿提踵 3×10–12/侧
+A5 勾脚尖 3×15–20
+"""
+
+[[workout]]
+date = "2026-12-12"
+type = "WeightTraining"
+template = "C"
+minutes = 15
+optional = true
+name = "W50 周六 核心 C（选做）"
+steps = """
+恢复跑后，选做（Hevy：Marathon - Runner Core）
+C1 死虫 3×10/侧｜C2 侧平板 3×25–30s/侧｜C3 帕洛夫 3×10/侧｜C4 鸟狗 2×10/侧
+"""

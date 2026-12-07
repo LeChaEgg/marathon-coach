@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import dashboard, reports, store
+from . import strength as sg
 from .config import JOURNAL, PLAN, REPORTS, ROOT
 from .metrics import QUALITY_TYPES, TYPE_LABEL
 from .reports import WD, Ctx, label_type, load_context, week_summary, zone_minutes
@@ -56,7 +57,7 @@ def _report_index():
 
 def _feedback(f):
     return {k: f.get(k) for k in ("date", "activity", "rpe", "pain", "pain_loc", "pain_when", "gait", "fatigue", "fuel",
-                                  "type", "red_flag", "note", "logged_at") if f.get(k) is not None}
+                                  "type", "strength", "soreness", "red_flag", "note", "logged_at") if f.get(k) is not None}
 
 
 def day_view(ctx, d):
@@ -174,13 +175,28 @@ def run_view(ctx, aid):
     }
 
 
+def strength_view(ctx, d=None):
+    t = today()
+    d = parse_date(d) if d else t
+    wk = sg.week(ctx, d, t)
+    start = parse_date(ctx.cfg["race"].get("season_start") or str(t - dt.timedelta(days=84)))
+    hist = sg.history(ctx, start, ctx.race)
+    last = sg.last_by_template(ctx, t, days=120)
+    any_s = sg.sessions(ctx, t - dt.timedelta(days=120), t)
+    return {"week": wk, "history": hist, "streak": sg.streak(hist),
+            "last": {k: {"date": s["date"], "days": (t - parse_date(s["date"])).days, "minutes": s["minutes"]} for k, s in last.items()},
+            "last_any": {"date": any_s[-1]["date"], "days": (t - parse_date(any_s[-1]["date"])).days} if any_s else None,
+            "templates": [{"k": k, **v} for k, v in sg.TEMPLATES.items()], "rules": sg.rules_section(), "doc": sg.plan_doc(),
+            "recent": [s for s in sg.sessions(ctx, t - dt.timedelta(days=42), t)][::-1]}
+
+
 def state_view(sync_err=None):
     ctx = Ctx(sync_err)
     data = dashboard.build(ctx)
     t = today()
     data.update({
         "today": day_view(ctx, t), "latest": dashboard._latest_run(ctx, data), "week": week_view(ctx, t),
-        "season": dashboard._season(ctx, data),
+        "season": dashboard._season(ctx, data), "strength": strength_view(ctx),
         "style": {"level": plan_level(ctx.cfg),
                   "levels": [{"lv": k, "name": p["name"], "params": [list(x) for x in style_summary(p)]} for k, p in style_capped(ctx.cfg).items()]},
         "reports": _report_index(), "version": version(), "sync_error": sync_err,
@@ -255,10 +271,14 @@ def do_feedback(body):
     aid = _text(body, "activity", 40)
     date = _text(body, "date", 10)
     rm = store.run_metrics()
+    acts = store.activities()
     if aid:
-        if aid not in rm:
+        if aid in rm:
+            date = date or rm[aid]["date"]
+        elif aid in acts and sg.is_strength(acts[aid]):
+            date = date or acts[aid]["start_date_local"][:10]
+        else:
             raise BadRequest(f"没有这个活动：{aid}")
-        date = date or rm[aid]["date"]
     date = str(parse_date(date)) if date else str(today())
     typ = _text(body, "type", 20)
     if typ and typ not in RUN_TYPES:
@@ -266,6 +286,7 @@ def do_feedback(body):
     entry = {"date": date, "activity": aid, "rpe": _num(body, "rpe", 1, 10), "pain": _num(body, "pain", 0, 10),
              "pain_loc": _text(body, "pain_loc"), "pain_when": _text(body, "pain_when", 20), "gait": _text(body, "gait", 20),
              "fatigue": _text(body, "fatigue"), "fuel": _text(body, "fuel"), "type": typ,
+             "strength": strength_tpl(body), "soreness": _num(body, "soreness", 0, 10),
              "red_flag": True if body.get("red_flag") else None, "note": _text(body, "note", 2000)}
     entry = {k: v for k, v in entry.items() if v is not None}
     if not set(entry) - {"date", "activity"}:
@@ -275,9 +296,16 @@ def do_feedback(body):
         store.add_feedback(entry)
         if typ:
             store.rebuild_metrics()
-        if aid and (REPORTS / "runs" / f"{rm[aid]['date']}_{aid}.md").exists():
+        if aid in rm and (REPORTS / "runs" / f"{rm[aid]['date']}_{aid}.md").exists():
             reports.run_report(aid)  # refresh the feedback section; the coach conclusion is preserved
     return {"ok": True, "entry": entry}
+
+
+def strength_tpl(body):
+    v = _text(body, "strength", 2)
+    if v and v.upper() not in sg.TEMPLATES:
+        raise BadRequest("strength 只能是 A/B/C")
+    return v.upper() if v else None
 
 
 def do_style(body):
@@ -329,6 +357,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, day_view(Ctx(), parse_date(q.get("d") or today())))
             if u.path == "/api/week":
                 return self._send(200, week_view(Ctx(), parse_date(q.get("d") or today())))
+            if u.path == "/api/strength":
+                return self._send(200, strength_view(Ctx(), q.get("d")))
             if u.path == "/api/run":
                 v = run_view(Ctx(), q.get("id", ""))
                 return self._send(200, v) if v else self._send(404, {"error": "没有这个活动"})

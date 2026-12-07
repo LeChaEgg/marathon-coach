@@ -17,12 +17,26 @@
 经验值 ≈ 3.8 × 公里数（11-17 轻松 10.6 km=41，11-19 恢复 8.3 km=31）；阈值/稳态/长距离不写，Intervals 自己算得准（周三 77 vs 实际 85）。
 steps 是 Intervals.icu 的 workout builder 语法，只用心率目标（同一个训练里不能混用心率和配速）；
 `130-142bpm` / `≤142bpm` 由脚本按 athlete.toml 的 LTHR 换成 `x-y% LTHR`。
+
+力量课（2026-12-07 起）：同一天可以再加一条 `type = "WeightTraining"`，external_id 为 coach-<日期>-strength，和跑步互不覆盖。
+    [[workout]]
+    date = "2026-12-10"
+    type = "WeightTraining"
+    template = "A"            # A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心（见 plan/strength.md）
+    minutes = 30
+    optional = true           # 选做（周六核心），不计入达标
+    name = "W50 周四 力量 A"
+    steps = '''
+    分腿蹲 2×8/侧
+    '''
+力量课的 steps 是纯文字动作清单（不需要 `-` 开头，不做心率换算），原样写进日历描述；minutes 写进计划时长。
 """
 import datetime as dt
 import re
 
 from .api import ApiError, Intervals
 from .config import PLAN, load_config, read_toml
+from .strength import STRENGTH_TYPES
 
 PREFIX = "coach-"
 
@@ -78,9 +92,25 @@ def load_week(label, cfg):
             raise SystemExit(f"{path.name} 第 {i} 个 [[workout]] 缺字段或日期格式错：{e}")
         if not mon <= d <= sun:
             raise SystemExit(f"{path.name}：{d} 不在 {label}（{mon} ~ {sun}）内。")
-        if d in seen:
-            raise SystemExit(f"{path.name}：{d} 重复；一天一条，多段写进同一个 steps。")
-        seen.add(d)
+        typ = w.get("type", "Run")
+        strength = typ in STRENGTH_TYPES
+        key = (d, strength)
+        if key in seen:
+            raise SystemExit(f"{path.name}：{d} 的{'力量' if strength else '跑步'}课重复；一天各一条，多段写进同一个 steps。")
+        seen.add(key)
+        if strength:
+            tpl = str(w.get("template") or "").upper()
+            if tpl not in ("A", "B", "C"):
+                raise SystemExit(f"{path.name}：{d} 的力量课要写 template = \"A\"/\"B\"/\"C\"。")
+            body = {"category": "WORKOUT", "type": typ, "start_date_local": f"{d}T00:00:00", "name": name,
+                    "description": "\n".join(ln.strip() for ln in steps.splitlines() if ln.strip()),
+                    "external_id": f"{PREFIX}{d}-strength"}
+            if w.get("minutes"):
+                body["moving_time"] = int(w["minutes"]) * 60
+            if w.get("load") is not None:
+                body["icu_training_load"] = int(w["load"])
+            out.append(body)
+            continue
         lines = [ln.rstrip() for ln in steps.splitlines() if ln.strip()]
         if not any(ln.lstrip().startswith("-") for ln in lines):
             raise SystemExit(f"{path.name}：{d} 的 steps 里没有以 `-` 开头的步骤行。")
@@ -96,7 +126,7 @@ def load_week(label, cfg):
             raise SystemExit(f"{path.name}：{d}：{e}")
         body = {
             "category": "WORKOUT",
-            "type": w.get("type", "Run"),
+            "type": typ,
             "start_date_local": f"{d}T00:00:00",
             "name": name,
             "description": desc,
@@ -119,22 +149,24 @@ def push(arg=None, apply=False, prune=True):
     except ApiError as e:
         raise SystemExit(f"读取线上日历失败：{e}")
     mine = {e["external_id"]: e for e in existing if str(e.get("external_id") or "").startswith(PREFIX)}
-    others = {}
+    others = {}  # (日期, 是否力量) → 用户自己建的计划
     for e in existing:
         if e.get("category") == "WORKOUT" and not str(e.get("external_id") or "").startswith(PREFIX):
-            others.setdefault(str(e["start_date_local"])[:10], []).append(e.get("name"))
+            others.setdefault((str(e["start_date_local"])[:10], e.get("type") in STRENGTH_TYPES), []).append(e.get("name"))
 
     todo = []
     for w in want:
         day = w["start_date_local"][:10]
         old = mine.get(w["external_id"])
-        if old is None and day in others:
-            print(f"  ⚠ {day} 已有非教练创建的计划 {others[day]}，跳过（要覆盖请先在 Intervals 里删掉它）")
+        ok = (day, w["type"] in STRENGTH_TYPES)
+        if old is None and ok in others:
+            print(f"  ⚠ {day} 已有非教练创建的计划 {others[ok]}，跳过（要覆盖请先在 Intervals 里删掉它）")
             continue
         if old is None:
             todo.append(("新建", w, None))
-        elif ((old.get("name"), (old.get("description") or "").strip(), old.get("icu_training_load") if "icu_training_load" in w else None)
-              != (w["name"], w["description"], w.get("icu_training_load"))):
+        elif ((old.get("name"), (old.get("description") or "").strip(), old.get("icu_training_load") if "icu_training_load" in w else None,
+               old.get("moving_time") if "moving_time" in w else None)
+              != (w["name"], w["description"], w.get("icu_training_load"), w.get("moving_time"))):
             todo.append(("更新", w, old["id"]))
         else:
             print(f"  = {day} {w['name']}（线上已是最新）")
@@ -172,9 +204,11 @@ def push(arg=None, apply=False, prune=True):
                 raise SystemExit(f"设置计划负荷失败（{w['start_date_local'][:10]}）：{e}")
             if r.get("icu_training_load") != want_load:
                 print(f"  ⚠ {w['start_date_local'][:10]} 计划负荷没设上（线上 {r.get('icu_training_load')}，要 {want_load}）")
-        steps = len((r or {}).get("workout_doc", {}).get("steps") or [])
+        steps = len(((r or {}).get("workout_doc") or {}).get("steps") or [])
         extra = f"，解析出 {steps} 个步骤" if r else ""
-        if r and not steps:
+        if w.get("type") in STRENGTH_TYPES:
+            extra = "（力量课，描述为动作清单）"
+        elif r and not steps:
             extra = "，⚠ 没解析出步骤（手表上会是空课表，检查 steps 语法）"
         print(f"  ✓ {act} {w['start_date_local'][:10]}{extra}")
     print("完成。到手机 Intervals 客户端里同步到 Apple Watch。")

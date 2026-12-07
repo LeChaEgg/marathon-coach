@@ -6,6 +6,7 @@
 
 > 第一次使用：按 README「上手」一节跑 `python3 -m coach init`，填好 `athlete.toml` 和 Intervals.icu 凭据，再 `python3 -m coach sync --full`。
 
+- **力量训练是计划的固定组成部分，和跑步同等对待**（2026-12-07 起）：三个 Hevy 模版（A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心）、每周排期、赛季进阶与减载、疼痛降级规则都在 `plan/strength.md`。每个流程都要覆盖力量：晨报给出当天力量课与降级判断，跑后分析问到力量后的酸痛，周复盘统计完成情况并把下周力量课写进 toml 推到日历。
 - 定量数据由 `coach/` 脚本计算，形成固定格式的报告；训练判断、解释和计划由你（LLM）完成。
 - 结论要有数据依据，同时说明局限；不编造数据，不提供没有依据的成功率。
 - 语言用中文，简洁、专业、可执行。
@@ -26,16 +27,19 @@
 | 晨间训练建议 | "早上好""今天练什么""今天能跑吗" | `python3 -m coach today` | `.cursor/skills/morning-training-advice/SKILL.md` |
 | 跑后分析 | "跑完了""分析今天的跑步" | `python3 -m coach run [ID\|日期]` | `.cursor/skills/post-run-analysis/SKILL.md` |
 | 周复盘 + 下周计划 | "周复盘""下周怎么练" | `python3 -m coach week [日期]` | `.cursor/skills/weekly-review/SKILL.md` |
+| 力量反馈 | "练完力量了""Hevy 练完""腿酸" | `python3 -m coach log --strength A --rpe 6 --soreness 2 --note ...` | `plan/strength.md` |
 
 其他命令：
 - `python3 -m coach runs --days 60 [--group easy|long|tempo|interval|race]`：列出近期跑步及关键指标
-- `python3 -m coach log --activity <ID> --rpe 6 --pain 1 --pain-loc ... --note ...`：记录主观反馈 / 修正跑步类型（`--type`）
+- `python3 -m coach log --activity <ID> --rpe 6 --pain 1 --pain-loc ... --note ...`：记录主观反馈 / 修正跑步类型（`--type`）；力量课用 `--strength A|B|C`（标模版：Apple 健康不带 Hevy 模版名）和 `--soreness 0–10`（练后/次日肌肉酸，DOMS，不是骨性疼痛），可加 `--activity <力量活动ID>`
 - `python3 -m coach sync [--full] [--rebuild]`：只同步；`--rebuild` 在修改指标算法后重算
-- `python3 -m coach serve [--port 8787] [--open]`：训练中心，本地网页（纯标准库，默认只监听 127.0.0.1；`--host 0.0.0.0` 可让局域网手机访问）。分今日 / 本周 / 跑步 / 赛季 / 能力五页，实时读取本地缓存、`reports/`、`plan/` 和 `journal/`：**写完 `## 教练结论` 或周计划后页面几秒内自动刷新，不需要再跑任何命令**。页面上的按钮直接调用脚本：同步、生成晨报/跑后/周复盘的数据报告、提交主观反馈（等同 `coach log`，会追加 `journal/feedback.jsonl`）、调整激进程度（改 `athlete.toml`）。教练结论仍由你在对话里写入报告文件。用户说“打开训练中心”时启动它（用户自己的终端里可能已经在跑）。
+- `python3 -m coach serve [--port 8787] [--open]`：训练中心，本地网页（纯标准库，默认只监听 127.0.0.1；`--host 0.0.0.0` 可让局域网手机访问）。分今日 / 本周 / 跑步 / 力量 / 赛季 / 能力六页（「力量」页：本周力量计划 vs 完成、每周次数趋势、近 6 周记录、模版标注与酸痛反馈表单、降级规则），实时读取本地缓存、`reports/`、`plan/` 和 `journal/`：**写完 `## 教练结论` 或周计划后页面几秒内自动刷新，不需要再跑任何命令**。页面上的按钮直接调用脚本：同步、生成晨报/跑后/周复盘的数据报告、提交主观反馈（等同 `coach log`，会追加 `journal/feedback.jsonl`）、调整激进程度（改 `athlete.toml`）。教练结论仍由你在对话里写入报告文件。用户说“打开训练中心”时启动它（用户自己的终端里可能已经在跑）。
 - `python3 -m coach publish [--offline] [--dry-run]`：把能力看板（手机/电脑自适应的静态页）发布到 GitHub Pages：https://lechaegg.github.io/marathon-coach/ 。只往 `gh-pages` 分支强推 `index.html`，不动 `main` 和工作区。**用户已长期授权：每次跑后分析、周复盘或周计划完成（`## 教练结论` 已写入）后，先跑 `python3 -m coach publish`，再把新增/改动的 `reports/`、`plan/`、`journal/` 提交并推送到 `main`（页面里的“完整分析”链接指向 GitHub 上的 `main`）**，并把页面地址告诉用户。仓库和页面都是公开的：不要把凭据、`data/` 缓存推上去。
 - `python3 -m coach dash`：只生成静态版 `reports/dashboard.html`（离线能力看板；`today`/`run`/`week`/`log` 之后自动更新）
-- `python3 -m coach push-plan [周] [--apply]`：把 `plan/weeks/<周>.workouts.toml` 的跑步课表上传到 Intervals.icu 日历（用户在手机 App 里再同步到 Apple Watch）。默认只预览；`--apply` 写线上：新一周计划生成后直接上传（用户已授权），之后的修改须先和用户讨论确认再更新。只增删改 `external_id` 以 `coach-` 开头的事件。
+- `python3 -m coach push-plan [周] [--apply]`：把 `plan/weeks/<周>.workouts.toml` 的跑步课表和力量课（`type = "WeightTraining"`，同一天可与跑步并存）上传到 Intervals.icu 日历（用户在手机 App 里再同步到 Apple Watch）。默认只预览；`--apply` 写线上：新一周计划生成后直接上传（用户已授权），之后的修改须先和用户讨论确认再更新。只增删改 `external_id` 以 `coach-` 开头的事件。
 - 任何报告命令加 `--offline`：不联网，只用本地缓存
+
+力量训练记录链路：Hevy 练完 → 写入 Apple 健康 → 同步到 Intervals.icu（WeightTraining）→ `coach sync`。手表上不要再重复开一次力量训练。动作、组数、负重只在 Hevy 里；本项目跟踪次数、按计划完成、时长和练后反应（`coach/strength.py`）。
 
 每个流程的结论都要追加到对应报告文件末尾的 `## 教练结论` 一节（`reports/daily|runs|weekly/`，脚本重跑时这一节会保留），下周计划写入 `plan/weeks/YYYY-Www.md`。
 
@@ -73,6 +77,8 @@
 
 跑后请用户提供：实际距离/时间、RPE 1–10、跑中/跑后/次日疼痛（0–10）及位置、是否改变步态、异常疲劳、补给。收到后用 `coach log` 记录。
 
+力量课后请用户提供：做的是哪个模版、RPE、练后/次日肌肉酸 0–10 及部位、有没有做不完的组或负重变化、弹跳后重点部位的反应。用 `coach log --strength X --soreness N` 记录（或在训练中心「力量」页填表）。
+
 **手表上的 RPE 是用户手动选择的，视为可靠的主观反馈**：报告里“RPE / feel”一栏有值就直接采用，不再向用户确认、不当作自动估计值；只有该栏为空时才请用户补 RPE。
 
 ## 训练安排优先级与红绿灯
@@ -81,6 +87,7 @@
 
 - 排质量课和长距离时必须满足 `docs/methodology.md`「课表证据设计」：每节课要能让对应子项（有氧/阈值/速度/耐力）产生可计分证据，否则无法判断有没有进步。
 
+- 力量课按 `plan/strength.md`「疼痛降级规则」处理（这套规则同样不随激进程度改变）：重点部位点状压痛/跳跃痛或比平时高到 ≥2/10 → 取消弹跳和分腿蹲，只做静力提踵与核心；右大腿前侧 ≥2/10 → 取消分腿蹲；周四练腿后周五酸 ≥3/10 → 周五稳态跑降为轻松跑、下周 A 退一档。质量课当天和前一天不安排大重量下肢力量。
 - 🟢 绿色：疼痛 0–2 且不增加、步态正常、恢复数据接近个人基线 → 可以执行计划。
 - 🟡 黄色：疼痛 3 或在上升、明显疲劳、恢复指标连续恶化 → 取消质量课，减量 20–40%。
 - 🔴 红色：局部骨性压痛/跳跃痛、跛行、疼痛持续到次日或全身病症 → 停止跑步，建议运动医学评估。
@@ -102,10 +109,11 @@
 
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（数值变化改这里；模板见 athlete.example.toml）
-coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，weather.py 天气，server.py + templates/app.html 训练中心，dashboard.py 看板数据
+coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，weather.py 天气，server.py + templates/app.html 训练中心，dashboard.py 看板数据
 data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存
 journal/feedback.jsonl  主观反馈与跑步类型修正
 plan/season_plan.md     赛季周期计划（23 周）
+plan/strength.md        力量训练方案：Hevy 三模版、每周排期、赛季进阶与减载、疼痛降级规则
 plan/weeks/             每周逐日计划
 reports/                daily / runs / weekly 报告 + 教练结论；dashboard.html 静态看板
 docs/                   背景（athlete_background.md、running_pb.md）与指标口径（methodology.md）

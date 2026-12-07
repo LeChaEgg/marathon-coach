@@ -2,6 +2,7 @@
 import datetime as dt
 
 from . import store
+from . import strength as sg
 from .config import (PLAN, REPORTS, baseline_label, baseline_since, goal_label, injury_focus, load_config,
                      other_sports_text)
 from .metrics import (BEST_DISTANCES, GROUP_LABEL, QUALITY_TYPES, TYPE_GROUP, TYPE_LABEL, aei, is_placeholder, is_run,
@@ -136,6 +137,10 @@ def fb_line(f):
     if f.get("pain") is not None:
         where = "，".join(x for x in (f.get("pain_loc"), f.get("pain_when")) if x)
         parts.append(f"疼痛 {num(f['pain'])}/10" + (f"（{where}）" if where else ""))
+    if f.get("strength"):
+        parts.append(f"力量 {sg.tpl_label(f['strength'])}")
+    if f.get("soreness") is not None:
+        parts.append(f"肌肉酸 {num(f['soreness'])}/10")
     for key, name in (("gait", "步态"), ("fatigue", "疲劳"), ("fuel", "补给"), ("type", "类型改为")):
         if f.get(key):
             parts.append(f"{name} {f[key]}")
@@ -418,8 +423,12 @@ def morning(d=None, sync_err=None):
         L.append(f"- plan/weeks/{wk}.md 不存在（周复盘时生成）")
     evs = [e for e in store.events() if (e.get("start_date_local") or "")[:10] == str(d)]
     for e in evs:
-        L.append(f"- Intervals 日历：{e.get('category')} {e.get('name')} {(e.get('description') or '')[:200]}")
+        if e.get("type") in sg.STRENGTH_TYPES:
+            L.append(f"- Intervals 日历：力量 {e.get('name')}（{round((e.get('moving_time') or 0) / 60)} 分钟，动作见描述）")
+        else:
+            L.append(f"- Intervals 日历：{e.get('category')} {e.get('name')} {(e.get('description') or '')[:200]}")
     L.append("")
+    L += strength_morning(ctx, d)
 
     # 6. objective light
     L.append("## 6. 客观信号初判（未含今日主观感受与疼痛）\n")
@@ -434,6 +443,65 @@ def morning(d=None, sync_err=None):
     text = "\n".join(L) + "\n"
     p = save("daily", f"{d}.md", text)
     return text, p
+
+
+# ================================================================ strength
+
+def strength_morning(ctx, d):
+    """晨报 5b：今天的力量课、本周完成情况、最近一次各模版、酸痛反馈、降级规则。"""
+    L = ["## 5b. 力量训练\n"]
+    wk = sg.week(ctx, d, d)
+    today_p = [p for p in wk["plan"] if p["date"] == str(d)]
+    if today_p:
+        for p in today_p:
+            st = "✓ 已完成" if p["done"] else "选做" if p["optional"] else "待做"
+            L.append(f"- 今天：**{sg.tpl_label(p['template'])}**（{p.get('minutes') or '?'} 分钟，{st}）— {p['name']}")
+    elif wk["plan"]:
+        L.append("- 今天没有力量课")
+    else:
+        L.append(f"- plan/weeks/{wk['label']}.workouts.toml 里没有力量条目（周复盘时按 plan/strength.md 写入）")
+    if wk["plan"]:
+        L.append(f"- 本周：必做 {wk['req_done']}/{wk['req']}（到今天应完成 {wk['due']}）；共记录 {wk['n']} 次 {wk['minutes']} 分钟"
+                 + "".join(f"｜⚠️ {p['date'][5:]} {sg.tpl_label(p['template'])} 未完成" for p in wk["plan"] if p["status"] == "missed"))
+    last = sg.last_by_template(ctx, d)
+    if last:
+        L.append("- 最近一次：" + "；".join(f"{k} {last[k]['date'][5:]}（{(d - parse_date(last[k]['date'])).days} 天前）" for k in sorted(last)))
+    sore = sg.soreness_reports(ctx, d - dt.timedelta(days=3), d)
+    if sore:
+        L.append("- 近 3 天肌肉酸：" + "；".join(f"{f['date'][5:]} {f['soreness']:g}/10" + (f"（{f['pain_loc']}）" if f.get("pain_loc") else "") for f in sore))
+    rules = sg.rules_section()
+    if rules and today_p:
+        L.append("- 降级规则（plan/strength.md）：")
+        L += [f"  - {r}" for r in rules]
+    L.append("")
+    return L
+
+
+def strength_weekly(ctx, ws, t):
+    """周复盘 3b：力量计划 vs 实际 + 8 周趋势。"""
+    wk = sg.week(ctx, ws, t)
+    L = ["## 3b. 力量训练\n"]
+    if wk["plan"]:
+        rows = []
+        mark = {"done": "✓", "missed": "✗ 未做", "skip": "– 未做（选做）", "today": "今天", "todo": "待做"}
+        for p in wk["plan"]:
+            s = p["done"]
+            rows.append([f"{p['date'][5:]} {WD[parse_date(p['date']).weekday()]}", sg.tpl_label(p["template"]) + ("（选做）" if p["optional"] else ""),
+                         mark[p["status"]], f"{s['date'][5:]} {s['minutes']}′" if s else "-",
+                         (s["source"] or "就近匹配") if s else "-", fnum(s.get("soreness"), 0) if s and s.get("soreness") is not None else "-"])
+        L.append(md_table(["计划日", "模版", "完成", "实际", "模版判定", "酸痛"], rows))
+        L.append(f"\n必做完成 **{wk['req_done']}/{wk['req']}**；共 {wk['n']} 次 {wk['minutes']} 分钟。")
+    else:
+        L.append(f"本周没有结构化力量计划（plan/weeks/{wk['label']}.workouts.toml）。记录到 {wk['n']} 次 {wk['minutes']} 分钟。")
+    if wk["extra"]:
+        L.append("计划外力量：" + "、".join(f"{s['date'][5:]} {s['minutes']}′ {sg.tpl_label(s['template'])}" for s in wk["extra"]))
+    if wk["soreness"]:
+        L.append("酸痛反馈：" + "；".join(f"{f['date'][5:]} {f['soreness']:g}/10" + (f" {f['pain_loc']}" if f.get("pain_loc") else "") for f in wk["soreness"]))
+    hist = sg.history(ctx, ws - dt.timedelta(days=7 * 7), ws)
+    L.append("\n近 8 周：" + "｜".join(f"{h['w'][5:]} {h['done']}" + (f"/{h['plan']}" if h["plan"] else "") for h in hist)
+             + f"（实际次数/必做计划）；连续达标 {sg.streak(hist)} 周")
+    L.append("> 力量课的动作、组数和负重只记在 Hevy；这里看的是次数、按时完成和练后反应。次日酸 ≥3/10 或影响到周五/周日的跑步，下周 A 退一档（plan/strength.md）。\n")
+    return L
 
 
 # ================================================================ run analysis
@@ -1041,6 +1109,8 @@ def weekly(ws=None, sync_err=None):
             b[1] += a.get("moving_time") or 0
             b[2] += a.get("icu_training_load") or 0
         L.append("其他运动：" + "；".join(f"{k} {v[0]}次 {fmt_hm(v[1])} 负荷{v[2]:.0f}" for k, v in sorted(by.items(), key=lambda kv: -kv[1][2])) + "\n")
+
+    L += strength_weekly(ctx, ws, t)
 
     # 4 recovery
     L.append("## 4. 恢复指标（周均）\n")
