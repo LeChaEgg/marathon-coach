@@ -114,6 +114,7 @@ data/                   Intervals.icu 本地缓存（增量同步，可重建）
 journal/feedback.jsonl  主观反馈与跑步类型修正
 plan/season_plan.md     赛季周期计划（23 周）
 plan/strength.md        力量训练方案：Hevy 三模版、每周排期、赛季进阶与减载、疼痛降级规则
+plan/hevy_setup_prompt.md  让 computer-use 代理在手机 Hevy 里配好三个模版的提示词
 plan/weeks/             每周逐日计划
 reports/                daily / runs / weekly 报告 + 教练结论；dashboard.html 静态看板
 docs/                   背景（athlete_background.md、running_pb.md）与指标口径（methodology.md）
