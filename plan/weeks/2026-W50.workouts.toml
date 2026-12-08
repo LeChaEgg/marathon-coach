@@ -73,12 +73,12 @@ minutes = 20
 name = "W50 周二 力量 B 小腿肌腱+后链激活"
 steps = """
 跑后在家做，只激活不练酸（Hevy：Marathon - Calf & Activation）
-B1 弹性跳 2×20s（晨检胫骨按压≤1、单脚跳无痛才做；瑜伽垫或木地板）
-B2 台阶屈膝单腿静力提踵 3×30–45s/侧
-B3 单腿臀桥 3×12/侧
-B4 弹力带侧步走 2×15/侧（中等阻力）
-B5 台阶勾脚尖 2×12–15（微热即停）
-B6 弹力带罗马尼亚硬拉 2×12（双脚踩带）
+B1 弹性跳 Pogo Hops 2×20s（晨检胫骨按压≤1、单脚跳无痛才做；瑜伽垫或木地板）
+B2 台阶屈膝单腿静力提踵 Bent-Knee SL Calf Hold 3×30–45s/侧
+B3 单腿臀桥 Single Leg Glute Bridge 3×12/侧
+B4 弹力带侧步走 Lateral Band Walk 2×15/侧（中等阻力）
+B5 台阶勾脚尖 Tibialis Raise 2×12–15（微热即停）
+B6 弹力带罗马尼亚硬拉 Band Romanian Deadlift 2×12（双脚踩带）
 """
 
 [[workout]]
@@ -89,10 +89,10 @@ minutes = 15
 name = "W50 周三 核心 C"
 steps = """
 阈值课后 2 小时内或晚上（Hevy：Marathon - Runner Core）
-C1 死虫 3×10/侧
-C2 侧平板 3×25–30s/侧（哥本哈根用膝盖架沙发短力臂版）
-C3 弹力带帕洛夫推举 3×10/侧（带子固定在门上）
-C4 鸟狗 2×10/侧
+C1 死虫 Dead Bug 3×10/侧
+C2 侧平板 Side Plank / 哥本哈根 Copenhagen Plank 3×25–30s/侧（哥本哈根用膝盖架沙发短力臂版）
+C3 弹力带帕洛夫推举 Pallof Press 3×10/侧（带子固定在门上）
+C4 鸟狗 Bird Dog 2×10/侧
 """
 
 [[workout]]
@@ -103,12 +103,12 @@ minutes = 35
 name = "W50 周四 力量 A 下肢（健身房，入门轻量）"
 steps = """
 恢复跑后去健身房，每组留 3 次余力（Hevy：Marathon - Legs Heavy）
-A1 单腿腿举 Leg Press 2×8/侧 轻重量，下放 3 秒（右大腿前侧≥2/10 去掉）
-A2 腿弯举 Leg Curl 2×10 轻重量，下放 3 秒
-A3 腿举机屈膝提踵 3×12 负重中等，顶峰停 1 秒、下放 3 秒
-A4 腿举机单腿直腿提踵 3×10/侧
-A5 腿屈伸 Leg Extension 2×12 轻重量（右大腿前侧≥2/10 去掉）
-A6 大腿内收 Adductor + 外展 Abductor 各 2×15
+A1 单腿腿举 Single Leg Press / Leg Press (Machine) 2×8/侧 轻重量，下放 3 秒（右大腿前侧≥2/10 去掉）
+A2 腿弯举 Seated/Lying Leg Curl (Machine) 2×10 轻重量，下放 3 秒
+A3 腿举机屈膝提踵 Bent-Knee Calf Press (Leg Press) 3×12 负重中等，顶峰停 1 秒、下放 3 秒
+A4 腿举机单腿直腿提踵 Calf Press (Machine) 3×10/侧
+A5 腿屈伸 Leg Extension (Machine) 2×12 轻重量（右大腿前侧≥2/10 去掉）
+A6 大腿内收 Hip Adduction (Machine) + 外展 Hip Abduction (Machine) 各 2×15
 第一次用器械：记下座椅位置和重量
 """
 
@@ -121,5 +121,8 @@ optional = true
 name = "W50 周六 核心 C（选做）"
 steps = """
 恢复跑后，选做（Hevy：Marathon - Runner Core）
-C1 死虫 3×10/侧｜C2 侧平板 3×25–30s/侧｜C3 弹力带帕洛夫 3×10/侧｜C4 鸟狗 2×10/侧
+C1 死虫 Dead Bug 3×10/侧
+C2 侧平板 Side Plank / Copenhagen Plank 3×25–30s/侧
+C3 弹力带帕洛夫 Pallof Press 3×10/侧
+C4 鸟狗 Bird Dog 2×10/侧
 """
