@@ -6,7 +6,7 @@
 
 > 第一次使用：按 README「上手」一节跑 `python3 -m coach init`，填好 `athlete.toml` 和 Intervals.icu 凭据，再 `python3 -m coach sync --full`。
 
-- **力量训练是计划的固定组成部分，和跑步同等对待**（2026-12-07 起）：三个 Hevy 模版（A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心）、每周排期、赛季进阶与减载、疼痛降级规则都在 `plan/strength.md`。每个流程都要覆盖力量：晨报给出当天力量课与降级判断，跑后分析问到力量后的酸痛，周复盘统计完成情况并把下周力量课写进 toml 推到日历。
+- **力量训练是计划的固定组成部分，和跑步同等对待**（2026-12-07 起）：四个 Hevy 模版（A 下肢主力量·周四健身房 / D 下肢轻量·周一健身房 / B 小腿肌腱+后链激活·周二在家 / C 跑者核心·周三在家，健身房只有固定器械，每周最多去 2 次）、器械对照、每周排期、赛季进阶与减载、疼痛降级规则都在 `plan/strength.md`。每个流程都要覆盖力量：晨报给出当天力量课与降级判断，跑后分析问到力量后的酸痛，周复盘统计完成情况并把下周力量课写进 toml 推到日历。
 - 定量数据由 `coach/` 脚本计算，形成固定格式的报告；训练判断、解释和计划由你（LLM）完成。
 - 结论要有数据依据，同时说明局限；不编造数据，不提供没有依据的成功率。
 - 语言用中文，简洁、专业、可执行。
@@ -31,7 +31,7 @@
 
 其他命令：
 - `python3 -m coach runs --days 60 [--group easy|long|tempo|interval|race]`：列出近期跑步及关键指标
-- `python3 -m coach log --activity <ID> --rpe 6 --pain 1 --pain-loc ... --note ...`：记录主观反馈 / 修正跑步类型（`--type`）；力量课用 `--strength A|B|C`（标模版：Apple 健康不带 Hevy 模版名）和 `--soreness 0–10`（练后/次日肌肉酸，DOMS，不是骨性疼痛），可加 `--activity <力量活动ID>`
+- `python3 -m coach log --activity <ID> --rpe 6 --pain 1 --pain-loc ... --note ...`：记录主观反馈 / 修正跑步类型（`--type`）；力量课用 `--strength A|B|C|D`（标模版：Apple 健康不带 Hevy 模版名）和 `--soreness 0–10`（练后/次日肌肉酸，DOMS，不是骨性疼痛），可加 `--activity <力量活动ID>`
 - `python3 -m coach sync [--full] [--rebuild]`：只同步；`--rebuild` 在修改指标算法后重算
 - `python3 -m coach serve [--port 8787] [--open]`：训练中心，本地网页（纯标准库，默认只监听 127.0.0.1；`--host 0.0.0.0` 可让局域网手机访问）。分今日 / 本周 / 跑步 / 力量 / 赛季 / 能力六页（「力量」页：本周力量计划 vs 完成、每周次数趋势、近 6 周记录、模版标注与酸痛反馈表单、降级规则），实时读取本地缓存、`reports/`、`plan/` 和 `journal/`：**写完 `## 教练结论` 或周计划后页面几秒内自动刷新，不需要再跑任何命令**。页面上的按钮直接调用脚本：同步、生成晨报/跑后/周复盘的数据报告、提交主观反馈（等同 `coach log`，会追加 `journal/feedback.jsonl`）、调整激进程度（改 `athlete.toml`）。教练结论仍由你在对话里写入报告文件。用户说“打开训练中心”时启动它（用户自己的终端里可能已经在跑）。
 - `python3 -m coach publish [--offline] [--dry-run]`：把能力看板（手机/电脑自适应的静态页）发布到 GitHub Pages：https://lechaegg.github.io/marathon-coach/ 。只往 `gh-pages` 分支强推 `index.html`，不动 `main` 和工作区。**用户已长期授权：每次跑后分析、周复盘或周计划完成（`## 教练结论` 已写入）后，先跑 `python3 -m coach publish`，再把新增/改动的 `reports/`、`plan/`、`journal/` 提交并推送到 `main`（页面里的“完整分析”链接指向 GitHub 上的 `main`）**，并把页面地址告诉用户。仓库和页面都是公开的：不要把凭据、`data/` 缓存推上去。
@@ -113,8 +113,8 @@ coach/                  同步与分析脚本（纯 Python 标准库）；scorin
 data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存
 journal/feedback.jsonl  主观反馈与跑步类型修正
 plan/season_plan.md     赛季周期计划（23 周）
-plan/strength.md        力量训练方案：Hevy 三模版、每周排期、赛季进阶与减载、疼痛降级规则
-plan/hevy_setup_prompt.md  让 computer-use 代理在手机 Hevy 里配好三个模版的提示词
+plan/strength.md        力量训练方案：Hevy 四模版、器械对照、每周排期、赛季进阶与减载、疼痛降级规则
+plan/hevy_setup_prompt.md  让 computer-use 代理在手机 Hevy 里配好四个模版的提示词
 plan/weeks/             每周逐日计划
 reports/                daily / runs / weekly 报告 + 教练结论；dashboard.html 静态看板
 docs/                   背景（athlete_background.md、running_pb.md）与指标口径（methodology.md）

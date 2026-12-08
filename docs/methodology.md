@@ -107,7 +107,7 @@
 
 ## 力量训练跟踪（`coach/strength.py`）
 
-- 方案：`plan/strength.md`（三个 Hevy 模版、每周排期、赛季进阶与减载、疼痛降级规则）。
+- 方案：`plan/strength.md`（四个 Hevy 模版、器械对照、每周排期、赛季进阶与减载、疼痛降级规则）。
 - 计划：`plan/weeks/<周>.workouts.toml` 里 `type = "WeightTraining"` 的条目，`template` 标模版，`optional = true` 为选做（不计入达标）。`push-plan` 把它们以 external_id `coach-<日期>-strength` 推到 Intervals 日历，与同日跑步互不覆盖。
 - 实际：Intervals.icu 里类型为 WeightTraining / Workout、时长 ≥5 分钟的活动（Hevy → Apple 健康 → Intervals）。
 - 模版判定顺序：journal 里的 `strength` 反馈 > 活动名关键词 > 当天计划的模版 > 未标注。周统计时未标注的课按（必做优先、日期差、时长差）就近配给本周未完成的计划。

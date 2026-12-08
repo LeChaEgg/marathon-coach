@@ -22,7 +22,7 @@ steps 是 Intervals.icu 的 workout builder 语法，只用心率目标（同一
     [[workout]]
     date = "2026-12-10"
     type = "WeightTraining"
-    template = "A"            # A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心（见 plan/strength.md）
+    template = "A"            # A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心 / D 下肢轻量（见 plan/strength.md）
     minutes = 30
     optional = true           # 选做（周六核心），不计入达标
     name = "W50 周四 力量 A"
@@ -100,8 +100,8 @@ def load_week(label, cfg):
         seen.add(key)
         if strength:
             tpl = str(w.get("template") or "").upper()
-            if tpl not in ("A", "B", "C"):
-                raise SystemExit(f"{path.name}：{d} 的力量课要写 template = \"A\"/\"B\"/\"C\"。")
+            if tpl not in ("A", "B", "C", "D"):
+                raise SystemExit(f"{path.name}：{d} 的力量课要写 template = \"A\"/\"B\"/\"C\"/\"D\"。")
             body = {"category": "WORKOUT", "type": typ, "start_date_local": f"{d}T00:00:00", "name": name,
                     "description": "\n".join(ln.strip() for ln in steps.splitlines() if ln.strip()),
                     "external_id": f"{PREFIX}{d}-strength"}

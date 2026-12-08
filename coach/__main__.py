@@ -116,7 +116,7 @@ def main():
     lg.add_argument("--fatigue")
     lg.add_argument("--fuel")
     lg.add_argument("--type", help="修正跑步类型：easy recovery long long_quality tempo threshold interval race short")
-    lg.add_argument("--strength", choices=["A", "B", "C", "a", "b", "c"], help="这条记录是力量课：A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心")
+    lg.add_argument("--strength", choices=["A", "B", "C", "D", "a", "b", "c", "d"], help="这条记录是力量课：A 下肢主力量 / B 小腿肌腱+后链激活 / C 跑者核心 / D 下肢轻量")
     lg.add_argument("--soreness", type=float, help="0–10 力量课后/次日的肌肉酸痛（DOMS，不是骨性疼痛）")
     lg.add_argument("--red-flag", action="store_true", help="骨性压痛/跳跃痛/跛行/持续到次日/全身病症")
     lg.add_argument("--note")

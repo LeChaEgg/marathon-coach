@@ -3,7 +3,7 @@
 实际记录来源：Hevy 写入 Apple 健康 → 同步到 Intervals.icu，类型为 WeightTraining（手表上直接开“力量训练”也一样）。
 Apple 健康不带 Hevy 的模版名，所以每次力量课属于哪个模版按以下顺序判断：
   1. journal 里当天的 `strength` 反馈（`coach log --strength A`，或训练中心「力量」页的表单）
-  2. 活动名里的模版关键词（Legs Heavy / Calf / Core，或“模版A”之类）
+  2. 活动名里的模版关键词（Legs Heavy / Legs Light / Calf / Core，或“模版A”之类）
   3. 当天计划的模版
   4. 都没有 → 未标注；周统计时按日期就近补给本周还没完成的计划
 动作、组数、负重只在 Hevy 里；这里只跟踪次数、时长、按计划完成情况和练后酸痛（`--soreness`）。
@@ -19,8 +19,10 @@ TEMPLATES = {
     "A": {"name": "下肢主力量", "hevy": "Marathon - Legs Heavy"},
     "B": {"name": "小腿肌腱 + 后链激活", "hevy": "Marathon - Calf & Activation"},
     "C": {"name": "跑者核心", "hevy": "Marathon - Runner Core"},
+    "D": {"name": "下肢轻量", "hevy": "Marathon - Legs Light"},
 }
-NAME_HINTS = (("A", ("legs heavy", "下肢", "模版a", "模板a")), ("B", ("calf", "activation", "小腿", "模版b", "模板b")),
+# D 必须排在 A 前面：“下肢轻量”也含“下肢”
+NAME_HINTS = (("D", ("legs light", "下肢轻量", "模版d", "模板d")), ("A", ("legs heavy", "下肢", "模版a", "模板a")), ("B", ("calf", "activation", "小腿", "模版b", "模板b")),
               ("C", ("core", "核心", "模版c", "模板c")))
 MIN_SECS = 300  # 少于 5 分钟的力量记录视为误触
 

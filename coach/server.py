@@ -304,7 +304,7 @@ def do_feedback(body):
 def strength_tpl(body):
     v = _text(body, "strength", 2)
     if v and v.upper() not in sg.TEMPLATES:
-        raise BadRequest("strength 只能是 A/B/C")
+        raise BadRequest("strength 只能是 A/B/C/D")
     return v.upper() if v else None
 
 

@@ -451,7 +451,7 @@ function strengthTodayCard() {
   const g = S.strength, w = g.week, td = w.plan.filter((p) => p.date === S.today.date);
   return `<section class="card"><div class="eyebrow"><a href="#/strength" style="color:inherit">力量 · 本周必做 ${w.req_done}/${w.req}</a></div>
     ${td.length ? td.map((p) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(tplName(p.template))}${p.optional ? '<span class="sub">（选做）</span>' : ""}</b>${stChip(p.status)}</div><div class="sub">${p.minutes || "?"} 分钟 · ${esc(p.name)}</div>`).join("") : `<div class="sub">今天没有力量课</div>`}
-    <div class="sub" style="margin-top:6px">最近：${["A", "B", "C"].map((k) => `${k} ${g.last[k] ? g.last[k].days + " 天前" : "–"}`).join(" · ")}</div></section>`;
+    <div class="sub" style="margin-top:6px">最近：${g.templates.map((t) => t.k).map((k) => `${k} ${g.last[k] ? g.last[k].days + " 天前" : "–"}`).join(" · ")}</div></section>`;
 }
 
 pages.strength = async (arg) => {
@@ -468,9 +468,9 @@ pages.strength = async (arg) => {
   <div class="tiles">
     <div class="tile"><div class="l">必做完成</div><div class="v">${w.req_done}<small>/ ${w.req}</small></div>${w.req ? `<div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, (w.req_done / w.req) * 100)}%"></i></div>` : ""}<div class="s">到今天应完成 ${w.due}</div></div>
     ${tile("本周记录", w.n, `共 ${w.minutes} 分钟`, "次")}
-    ${tile("各模版", ["A", "B", "C"].map((k) => `${k} ${w.by_template[k].done}/${w.by_template[k].plan}${w.by_template[k].opt ? "+" + w.by_template[k].opt : ""}`).join(" · "), "实际 / 必做（+选做）")}
+    ${tile("各模版", S.strength.templates.map((t) => t.k).map((k) => `${k} ${w.by_template[k].done}/${w.by_template[k].plan}${w.by_template[k].opt ? "+" + w.by_template[k].opt : ""}`).join(" · "), "实际 / 必做（+选做）")}
     ${tile("连续达标", g.streak, "已结束且有计划的周", "周")}
-    ${tile("距上次（天）", ["A", "B", "C"].map((k) => `${k} ${g.last[k] ? g.last[k].days : "–"}`).join(" · "), g.last_any ? `任意力量课：${md5(g.last_any.date)}，${g.last_any.days} 天前` : "120 天内没有记录")}
+    ${tile("距上次（天）", S.strength.templates.map((t) => t.k).map((k) => `${k} ${g.last[k] ? g.last[k].days : "–"}`).join(" · "), g.last_any ? `任意力量课：${md5(g.last_any.date)}，${g.last_any.days} 天前` : "120 天内没有记录")}
   </div>
   <div class="cols" style="margin-top:18px">
     <div class="stack">
