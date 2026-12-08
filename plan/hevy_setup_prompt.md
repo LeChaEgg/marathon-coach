@@ -36,14 +36,16 @@
 
 | 代号 | 中文 | 先搜这个名字 | 找不到时新建：名称 | 器械 Equipment | 主要肌群 Primary | 记录类型 Exercise Type |
 |---|---|---|---|---|---|---|
+| A2 | 保加利亚分腿蹲 | Bulgarian Split Squat (Dumbbell) | — | Dumbbell | Quadriceps | Weight & Reps |
+| A3 | 单腿罗马尼亚硬拉 | Single Leg Romanian Deadlift (Dumbbell) | — | Dumbbell | Hamstrings | Weight & Reps |
 | A1 | 单腿腿举 | Single Leg Press | 不新建，改用 Leg Press (Machine)，在动作备注写“单腿” | Machine | Quadriceps | Weight & Reps |
 | D2 | 双腿腿举 | Leg Press (Machine) | — | Machine | Quadriceps | Weight & Reps |
-| A2 / D3 | 腿弯举 | Seated Leg Curl (Machine)；搜不到就 Lying Leg Curl (Machine) | — | Machine | Hamstrings | Weight & Reps |
-| A3 / D1 | 腿举机屈膝提踵 | — （库里一般没有屈膝版，直接新建） | **Bent-Knee Calf Press (Leg Press)** | Machine | Calves | Weight & Reps |
-| A4 | 腿举机单腿直腿提踵 | Calf Press (Machine)（也可能叫 Calf Press on Leg Press） | Calf Press (Leg Press) | Machine | Calves | Weight & Reps |
-| A5 | 腿屈伸 | Leg Extension (Machine) | — | Machine | Quadriceps | Weight & Reps |
-| A6 / D4 | 大腿内收 | Hip Adduction (Machine) | — | Machine | Adductors | Weight & Reps |
-| A6 / D4 | 大腿外展 | Hip Abduction (Machine) | — | Machine | Abductors | Weight & Reps |
+| D3 | 腿弯举 | Seated Leg Curl (Machine)；搜不到就 Lying Leg Curl (Machine) | — | Machine | Hamstrings | Weight & Reps |
+| A4 / D1 | 腿举机屈膝提踵 | — （库里一般没有屈膝版，直接新建） | **Bent-Knee Calf Press (Leg Press)** | Machine | Calves | Weight & Reps |
+| A5 | 腿举机单腿直腿提踵 | Calf Press (Machine)（也可能叫 Calf Press on Leg Press） | Calf Press (Leg Press) | Machine | Calves | Weight & Reps |
+| A6 | 腿屈伸 | Leg Extension (Machine) | — | Machine | Quadriceps | Weight & Reps |
+| A7 / D4 | 大腿内收 | Hip Adduction (Machine) | — | Machine | Adductors | Weight & Reps |
+| A7 / D4 | 大腿外展 | Hip Abduction (Machine) | — | Machine | Abductors | Weight & Reps |
 | B1 | 原地弹性跳 | Pogo Hops / Pogo Jumps（都没有就 Jump Rope） | Pogo Hops | None | Calves | Duration |
 | B2 | 屈膝单腿提踵静力保持 | Bent-Knee Calf Hold / Isometric Calf Raise Hold | **Bent-Knee SL Calf Hold** | None | Calves | Duration |
 | B3 | 单腿臀桥 | Single Leg Glute Bridge | — | None | Glutes | Bodyweight Reps |
@@ -76,8 +78,8 @@ Routines（训练/模版页）→ 新建文件夹 (New Folder)，命名 `Maratho
 模版备注 (Routine Notes)，原样填写：
 ```
 周四健身房，先跑恢复跑再练（不要先练腿再跑）。35–40 分钟。每组留 2–3 次余力（RIR 2–3），不练到力竭。
-W50：A1、A2、A5 只做前 2 组，用能轻松做 15 次的重量。W51、W02 不做 A。W03 起负重不再加。W07 是最后一次 A（2 组、约 70% 负重）。W08–W09 不做。
-时间不够只做 A3+A4+A1（15 分钟）。
+W50：A1、A3、A6 只做前 2 组，用能轻松做 15 次的重量；A2 分腿蹲徒手 2 组。W51、W02 不做 A。W03 起负重不再加。W07 是最后一次 A（2 组、约 70% 负重）。W08–W09 不做。
+时间不够只做 A4+A5+A1（15 分钟）。
 疼痛规则：胫骨点状压痛/单脚跳痛/比平时高 ≥2/10 → 不做 A1 和所有提踵；右大腿前侧酸 ≥2/10 → 不做 A1、A5。
 腿举机提踵：只用前脚掌踩踏板下沿，膝盖不锁死，安全挡块必须挂上。
 ```
@@ -85,12 +87,13 @@ W50：A1、A2、A5 只做前 2 组，用能轻松做 15 次的重量。W51、W02
 | 顺序 | 动作（库名或自定义名） | 组数 | 每组目标 | 休息 | 动作备注（填到该动作的 Notes） |
 |---|---|---|---|---|---|
 | 1 | A1 Single Leg Press / Leg Press (Machine) | 3 | 8 次（每侧） | 1 分 30 秒 | 单腿腿举，每侧 8 次；下放 3 秒、蹬起果断，膝盖对准第 2 脚趾。W50 只做 2 组。 |
-| 2 | A2 Seated / Lying Leg Curl (Machine) | 3 | 10 次 | 1 分 30 秒 | 腿弯举；下放 3 秒。W50 只做 2 组。 |
-| 3 | A3 Bent-Knee Calf Press (Leg Press) | 3 | 12 次 | 1 分 15 秒 | 腿举机屈膝提踵：膝盖弯 20–30° 保持不变，只动脚踝；顶峰停 1 秒、下放 3 秒，负重要足。比目鱼肌，防胫骨最重要的一项。 |
-| 4 | A4 Calf Press (Machine) | 3 | 10 次（每侧） | 1 分钟 | 腿举机单腿直腿提踵，每侧 10 次；膝盖伸直不锁死，全幅度。 |
-| 5 | A5 Leg Extension (Machine) | 2 | 12 次 | 1 分钟 | 腿屈伸；下放 3 秒。 |
-| 6 | A6 Hip Adduction (Machine) | 2 | 15 次 | 45 秒 | 大腿内收，和外展交替做。 |
-| 7 | A6 Hip Abduction (Machine) | 2 | 15 次 | 45 秒 | 大腿外展，和内收交替做。 |
+| 2 | A2 Bulgarian Split Squat (Dumbbell) | 3 | 8 次（每侧） | 1 分 30 秒 | 保加利亚分腿蹲，后脚架凳，下蹲 2 秒控速。W50 徒手 2 组 → W52 起单手持 10 kg → 稳定后双手各持 10 kg。 |
+| 3 | A3 Single Leg Romanian Deadlift (Dumbbell) | 3 | 8 次（每侧） | 1 分 30 秒 | 单腿罗马尼亚硬拉，单手持 10 kg（支撑腿对侧手），髋部后推、背平。W50 只做 2 组。 |
+| 4 | A4 Calf Press (Machine) | 3 | 12 次 | 1 分 15 秒 | 腿举机屈膝提踵：膝盖弯 20–30° 保持不变，只动脚踝；顶峰停 1 秒、下放 3 秒，负重要足。防胫骨最重要的一项。 |
+| 5 | A5 Calf Press (Machine) | 3 | 10 次（每侧） | 1 分钟 | 腿举机单腿直腿提踵，每侧 10 次；膝盖伸直不锁死，全幅度。 |
+| 6 | A6 Leg Extension (Machine) | 2 | 12 次 | 1 分钟 | 腿屈伸；下放 3 秒。时间不够先砍。 |
+| 7 | A7 Hip Adduction (Machine) | 2 | 15 次 | 45 秒 | 大腿内收，和外展交替做。 |
+| 8 | A7 Hip Abduction (Machine) | 2 | 15 次 | 45 秒 | 大腿外展，和内收交替做。 |
 
 ### 5. 模版 D：`Marathon - Legs Light`（周一，健身房）
 
@@ -101,7 +104,7 @@ W50：A1、A2、A5 只做前 2 组，用能轻松做 15 次的重量。W51、W02
 周一健身房，25 分钟，不跑步。全部留 ≥4 次余力（RIR ≥4），正常速度下放，不强调离心：周三有阈值课，不能留下酸痛。
 晨起腿还有长距离留下的酸 ≥3/10，或胫骨比平时高 → 不做，周一全休。
 W50 未开始，W51 起每周做（W51、W02 测试周照做）；W07 起不做。
-D1 负重约周四 A3 的 70%。练完可用 Flexibility posterior/anterior 两台拉伸机各 2×30 秒（不记录）。
+D1 负重约周四 A4 的 70%。练完可用 Flexibility posterior/anterior 两台拉伸机各 2×30 秒（不记录）。
 ```
 
 | 顺序 | 动作 | 组数 | 每组目标 | 休息 | 动作备注 |

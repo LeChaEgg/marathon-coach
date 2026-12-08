@@ -99,16 +99,17 @@ C4 鸟狗 Bird Dog 2×10/侧
 date = "2026-12-10"
 type = "WeightTraining"
 template = "A"
-minutes = 35
+minutes = 40
 name = "W50 周四 力量 A 下肢（健身房，入门轻量）"
 steps = """
 恢复跑后去健身房，每组留 3 次余力（Hevy：Marathon - Legs Heavy）
 A1 单腿腿举 Single Leg Press / Leg Press (Machine) 2×8/侧 轻重量，下放 3 秒（右大腿前侧≥2/10 去掉）
-A2 腿弯举 Seated/Lying Leg Curl (Machine) 2×10 轻重量，下放 3 秒
-A3 腿举机屈膝提踵 Bent-Knee Calf Press (Leg Press) 3×12 负重中等，顶峰停 1 秒、下放 3 秒
-A4 腿举机单腿直腿提踵 Calf Press (Machine) 3×10/侧
-A5 腿屈伸 Leg Extension (Machine) 2×12 轻重量（右大腿前侧≥2/10 去掉）
-A6 大腿内收 Hip Adduction (Machine) + 外展 Hip Abduction (Machine) 各 2×15
+A2 保加利亚分腿蹲 Bulgarian Split Squat (Dumbbell) 2×8/侧 本周徒手，下蹲 2 秒控速（右大腿前侧≥2/10 去掉）
+A3 单腿罗马尼亚硬拉 Single Leg Romanian Deadlift (Dumbbell) 2×8/侧 单手 10 kg
+A4 腿举机屈膝提踵 Calf Press (Machine) 3×12 负重中等，顶峰停 1 秒、下放 3 秒
+A5 腿举机单腿直腿提踵 Calf Press (Machine) 3×10/侧
+A6 腿屈伸 Leg Extension (Machine) 2×12 轻重量（右大腿前侧≥2/10 去掉；时间不够先砍）
+A7 大腿内收 Hip Adduction (Machine) + 外展 Hip Abduction (Machine) 各 2×15
 第一次用器械：记下座椅位置和重量
 """
 

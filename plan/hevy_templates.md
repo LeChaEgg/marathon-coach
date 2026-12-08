@@ -10,27 +10,28 @@
 
 ---
 
-## 模版 A：Marathon - Legs Heavy（周四 · 健身房 · 35–40 分钟）
+## 模版 A：Marathon - Legs Heavy（周四 · 健身房 · 约 40 分钟）
 
 模版备注：
 ```
 周四健身房，先跑恢复跑再练。每组留 2–3 次余力（RIR 2–3），不练到力竭。
-W50 入门：A1、A2、A5 只做 2 组，用能轻松做 15 次的重量。W51、W02 不做 A；W03 起负重不再加；W07 最后一次（2 组、约 70%）；W08 起不做。
-时间不够只做 A3 + A4 + A1。
-胫骨点状压痛/单脚跳痛/比平时高 ≥2/10 → 不做 A1 和所有提踵；右大腿前侧酸 ≥2/10 → 不做 A1、A5。
+W50 入门：A1、A3、A6 只做 2 组，用能轻松做 15 次的重量；A2 分腿蹲徒手 2 组。W51、W02 不做 A；W03 起负重不再加；W07 最后一次（2 组、约 70%）；W08 起不做。
+时间不够只做 A4 + A5 + A1。
+胫骨点状压痛/单脚跳痛/比平时高 ≥2/10 → 不做 A1、A2 和所有提踵；右大腿前侧酸 ≥2/10 → 不做 A1、A2、A6。
 ```
 
 | # | 动作（中文 / Hevy） | 组 × 次 | 休息 | 动作备注 |
 |---|---|---|---|---|
 | A1 | 单腿腿举 / **Single Leg Press (Machine)**（备选 Leg Press (Machine)） | 3 × 8 / 侧 | 90 s | 单腿做，每侧 8 次；下放 3 秒、蹬起果断，膝盖对准第 2 脚趾 |
-| A2 | 腿弯举 / **Seated Leg Curl (Machine)**（俯卧机用 Lying Leg Curl (Machine)） | 3 × 10 | 90 s | 下放 3 秒 |
-| A3 | 屈膝提踵 / **Calf Press (Machine)**（备选 Seated Calf Raise） | 3 × 12 | 75 s | 在腿举机上做，**膝盖弯 20–30° 保持不变**，只动脚踝；顶峰停 1 秒、下放 3 秒，负重要足。练比目鱼肌，防胫骨最重要的一项。安全挡块挂上 |
-| A4 | 单腿直腿提踵 / **Single Leg Calf Press (Machine)**（备选 Calf Press (Machine)） | 3 × 10 / 侧 | 60 s | 在腿举机上做，单腿，膝盖伸直不锁死，全幅度 |
-| A5 | 腿屈伸 / **Leg Extension (Machine)** | 2 × 12 | 60 s | 下放 3 秒 |
-| A6 | 大腿内收 / **Hip Adduction (Machine)** | 2 × 15 | 45 s | 和外展交替做 |
-| A7 | 大腿外展 / **Hip Abduction (Machine)** | 2 × 15 | 45 s | 和内收交替做 |
+| A2 | 保加利亚分腿蹲 / **Bulgarian Split Squat (Dumbbell)** | 3 × 8 / 侧 | 90 s | 后脚架凳，下蹲 2 秒控速。W50 徒手 2 组 → W52 起单手持 10 kg、3 组 → 稳定后双手各持 10 kg |
+| A3 | 单腿罗马尼亚硬拉 / **Single Leg Romanian Deadlift (Dumbbell)** | 3 × 8 / 侧 | 90 s | 单手持 10 kg（支撑腿对侧手），髋部后推、背平 |
+| A4 | 屈膝提踵 / **Calf Press (Machine)**（备选 Seated Calf Raise） | 3 × 12 | 75 s | 在腿举机上做，**膝盖弯 20–30° 保持不变**，只动脚踝；顶峰停 1 秒、下放 3 秒，负重要足。练比目鱼肌，防胫骨最重要的一项。安全挡块挂上 |
+| A5 | 单腿直腿提踵 / **Single Leg Calf Press (Machine)**（备选 Calf Press (Machine)） | 3 × 10 / 侧 | 60 s | 在腿举机上做，单腿，膝盖伸直不锁死，全幅度 |
+| A6 | 腿屈伸 / **Leg Extension (Machine)** | 2 × 12 | 60 s | 下放 3 秒；时间不够先砍这项 |
+| A7 | 大腿内收 / **Hip Adduction (Machine)** | 2 × 15 | 45 s | 和外展交替做 |
+| A8 | 大腿外展 / **Hip Abduction (Machine)** | 2 × 15 | 45 s | 和内收交替做 |
 
-> A3、A4 如果最后都只能选 Calf Press (Machine)，就在模版里加两次这个动作，用备注区分“屈膝”和“单腿直腿”。
+> A4、A5 如果最后都只能选 Calf Press (Machine)，就在模版里加两次这个动作，用备注区分“屈膝”和“单腿直腿”。
 
 ## 模版 D：Marathon - Legs Light（周一 · 健身房 · 25 分钟）
 
@@ -44,7 +45,7 @@ W51 起每周做（测试周照做），W07 起不做。
 
 | # | 动作（中文 / Hevy） | 组 × 次 | 休息 | 动作备注 |
 |---|---|---|---|---|
-| D1 | 屈膝提踵 / **Calf Press (Machine)** | 3 × 15 | 60 s | 在腿举机上做，膝盖弯 20–30°；负重约周四 A3 的 70% |
+| D1 | 屈膝提踵 / **Calf Press (Machine)** | 3 × 15 | 60 s | 在腿举机上做，膝盖弯 20–30°；负重约周四 A4 的 70% |
 | D2 | 双腿腿举 / **Leg Press (Machine)** | 2 × 12 | 75 s | 用能做 20 次的轻重量，流畅做完 |
 | D3 | 腿弯举 / **Seated Leg Curl (Machine)** | 2 × 12 | 60 s | 轻重量 |
 | D4 | 大腿内收 / **Hip Adduction (Machine)** | 2 × 15 | 45 s | 和外展交替做 |
