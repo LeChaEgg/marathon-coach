@@ -49,13 +49,13 @@
 | B3 | 单腿臀桥 | Single Leg Glute Bridge | — | None | Glutes | Bodyweight Reps |
 | B4 | 弹力带侧步走 | Lateral Band Walk（没有就 Clamshell） | — | Resistance Band | Abductors（或 Glutes） | Bodyweight Reps |
 | B5 | 勾脚尖 | Tibialis Raise | **Tibialis Raise** | None | Calves（有 Shins 选 Shins） | Bodyweight Reps |
-| B6 | 弹力带罗马尼亚硬拉 | Romanian Deadlift (Band) / Band Romanian Deadlift | **Band Romanian Deadlift** | Resistance Band | Hamstrings | Bodyweight Reps |
+| B6 | 罗马尼亚硬拉（在家用弹力带代替哑铃） | Romanian Deadlift (Dumbbell) | 不新建 | Dumbbell | Hamstrings | Bodyweight Reps |
 | C1 | 死虫式 | Dead Bug | — | None | Abdominals | Bodyweight Reps |
 | C2 | 哥本哈根侧平板 | Copenhagen Plank（没有就先用 Side Plank 并告诉我） | Copenhagen Plank | None | Adductors | Duration |
 | C3 | 帕洛夫推举 | Pallof Press | Pallof Press (Band) | Resistance Band | Abdominals | Bodyweight Reps |
 | C4 | 鸟狗式 | Bird Dog | — | None | Lower Back（或 Abdominals） | Bodyweight Reps |
 
-- 自定义动作的优先级（免费额度不够时，按这个顺序保证前面的建好）：Bent-Knee Calf Press (Leg Press) > Bent-Knee SL Calf Hold > Tibialis Raise > Pogo Hops > Band Romanian Deadlift > Copenhagen Plank > 其他。
+- 自定义动作的优先级（免费额度不够时，按这个顺序保证前面的建好）：Bent-Knee Calf Press (Leg Press) > Bent-Knee SL Calf Hold > Tibialis Raise > Pogo Hops > Copenhagen Plank > 其他。
 - 截图：每个新建的自定义动作保存后的详情页。
 
 ### 3. 建文件夹
@@ -131,7 +131,7 @@ B1 进阶：W50 2×20s → W51 3×20s → W52 起 3×30s → W53 起最多 3×40
 | 3 | B3 Single Leg Glute Bridge | 3 | 12 次（每侧） | 45 秒 | 单腿臀桥，顶峰夹臀停 1 秒。 |
 | 4 | B4 Lateral Band Walk | 2 | 15 次（每侧） | 30 秒 | 弹力带侧步走，中等阻力；防骨盆下沉、膝内扣。 |
 | 5 | B5 Tibialis Raise | 2 | 15 次 | 30 秒 | 勾脚尖：背靠墙、脚跟站台阶边缘勾起脚尖（或坐地用弹力带拉住脚背）；12–15 次，微热即停。 |
-| 6 | B6 Band Romanian Deadlift | 2 | 12 次 | 45 秒 | 弹力带罗马尼亚硬拉：双脚踩住较大阻力的带子，背平、髋部后推，顶峰夹臀。 |
+| 6 | B6 Romanian Deadlift (Dumbbell) | 2 | 12 次 | 45 秒 | 弹力带罗马尼亚硬拉：双脚踩住较大阻力的带子，背平、髋部后推，顶峰夹臀。 |
 
 ### 7. 模版 C：`Marathon - Runner Core`（周三，周六选做，在家）
 
