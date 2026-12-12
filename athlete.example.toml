@@ -72,6 +72,7 @@ ready_weeks_before = 2       # 能力需在赛前 2 周（减量开始）到位
 # 跑力评分参数，口径见 docs/methodology.md「跑力评分」。心率范围按 LTHR 比例设定：
 #   aerobic_hr ≈ 70%–94% LTHR｜threshold_hr ≈ 91%–102% LTHR｜speed_hr_floor ≈ 99% LTHR
 heat_scale = 0.5               # Hadley 温度+露点修正的缩放系数（作者用 117 次轻松/长距离跑校准）
+# rest_hr = 60                 # 可选：评分专用的固定静息心率（站姿或坐姿实测）；设了就不再用 wellness 每日值，跨设备/跨时期可比
 rest_hr_fallback = 60          # wellness 与 Intervals 都没有静息心率时使用
 aerobic_hr = [115, 155]        # 有氧维度：60s 稳态片段的心率范围
 threshold_hr = [150, 168]      # 阈值维度：连续 ≥10 分钟落在此范围

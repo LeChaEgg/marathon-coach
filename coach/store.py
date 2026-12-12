@@ -249,7 +249,10 @@ def sync(full=False, fetch_streams=True, quiet=False):
 
 
 def resting_hr(well, a, cfg):
-    """(bpm, source) for the run date: wellness that day > 7-day median > Intervals > config."""
+    """(bpm, source) for scoring: fixed [score] rest_hr if set, else by run date:
+    wellness that day > 7-day median > Intervals > config fallback."""
+    if cfg["score"].get("rest_hr"):
+        return cfg["score"]["rest_hr"], "固定"
     d = parse_date(a["start_date_local"])
     v = (well.get(str(d)) or {}).get("restingHR")
     if v:

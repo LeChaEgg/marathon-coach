@@ -287,7 +287,7 @@ def score_run(S, m, cfg, rhr, rhr_src, wx):
     conf = "高" if wsum >= 20 else "中" if wsum >= 8 else "低"
     if m.get("treadmill") or rhr_src == "默认值":
         conf = "低"
-    elif conf == "高" and (not wx or rhr_src != "wellness"):
+    elif conf == "高" and (not wx or rhr_src not in ("wellness", "固定")):
         conf = "中"
 
     dyn = m.get("dyn") or {}

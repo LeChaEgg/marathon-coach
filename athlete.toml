@@ -70,7 +70,8 @@ reference_vdot = 55.0        # 第二条参照线“准备线”：破3所需跑
 [score]
 # 跑力评分参数，口径见 docs/methodology.md「跑力评分」
 heat_scale = 0.5               # Hadley 温度+露点修正的缩放系数；2026-09 用 117 次轻松/长距离跑校准（1.0 过度修正）
-rest_hr_fallback = 62          # wellness 与 Intervals 都没有静息心率时使用
+rest_hr = 65                   # 评分专用的固定静息心率（2026-12-12 起，与 RQrun 设置一致）；所有时期统一用它，不随手表每日值变化。恢复判断仍用 wellness 每日值
+rest_hr_fallback = 62          # 仅在删掉 rest_hr、改回按日取值时使用：wellness 与 Intervals 都没有静息心率的日子
 aerobic_hr = [120, 163]        # 有氧维度：60s 稳态片段的心率范围
 threshold_hr = [157, 177]      # 阈值维度：连续 ≥10 分钟落在此范围
 speed_hr_floor = 172           # 速度维度：快段后 60% 的平均心率下限
