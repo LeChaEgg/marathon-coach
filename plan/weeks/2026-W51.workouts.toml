@@ -1,0 +1,119 @@
+# 与 2026-W51.md 对应的结构化课表，由 `python3 -m coach push-plan` 推到 Intervals.icu。
+week = "2026-W51"
+
+[[workout]]
+date = "2026-12-15"
+load = 49
+name = "W51 周二 轻松跑 13 km + 加速跑"
+steps = """
+- 13km ≤142bpm
+Strides 4x
+- 20s 160-178bpm
+- 60s ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-16"
+name = "W51 周三 4×1 km（前2组 3:57–4:02，后2组 3:50–3:56）"
+steps = """
+Warmup
+- 3km ≤147bpm
+Strides 4x
+- 20s 160-175bpm
+- 40s ≤140bpm
+Activation 4x
+- 1km 170-178bpm
+- 2m ≤140bpm
+Cooldown
+- 3km ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-17"
+load = 34
+name = "W51 周四 恢复跑 9 km"
+steps = """
+- 9km ≤138bpm
+"""
+
+[[workout]]
+date = "2026-12-18"
+load = 46
+name = "W51 周五 轻松跑 12 km"
+steps = """
+- 12km ≤142bpm
+"""
+
+[[workout]]
+date = "2026-12-19"
+load = 23
+name = "W51 周六 放松跑 6 km（末 2 km 碳板鞋 + 3×20s）"
+steps = """
+- 5.5km ≤138bpm
+Strides 3x
+- 20s 160-175bpm
+- 60s ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-20"
+name = "W51 周日 10 km 测试（目标 ≤39:30，km1 3:58–4:02）"
+steps = """
+Warmup
+- 2km ≤147bpm
+Strides 3x
+- 20s 160-175bpm
+- 60s ≤140bpm
+Test
+- 5km 168-177bpm
+- 5km 173-190bpm
+Cooldown
+- 2km ≤147bpm
+"""
+
+# ---- 力量（plan/strength.md；Hevy 记录 → Apple 健康 → Intervals.icu）
+
+[[workout]]
+date = "2026-12-14"
+type = "WeightTraining"
+template = "D"
+minutes = 25
+name = "W51 周一 力量 D 下肢轻量（健身房，晨检通过才做）"
+steps = """
+腿酸≥3/10、胫骨比平时高或单脚跳痛 → 不做，全休（Hevy：Marathon - Legs Light）
+每组至少留 4 次余力，正常速度下放，第一次做宁轻勿重
+D1 腿举机屈膝提踵 Calf Press (Machine) 3×15
+D2 双腿腿举 Leg Press (Machine) 2×12（能做 20 次的重量；右大腿前侧≥2/10 去掉）
+D3 腿弯举 Seated Leg Curl (Machine) 2×12 轻重量
+D4 大腿内收 Hip Adduction (Machine) + 外展 Hip Abduction (Machine) 各 2×15
+"""
+
+[[workout]]
+date = "2026-12-15"
+type = "WeightTraining"
+template = "B"
+minutes = 12
+name = "W51 周二 力量 B 减量版"
+steps = """
+跑后在家做，测试周组数减半，只激活不练酸（Hevy：Marathon - Calf & Activation）
+B1 弹性跳 Pogo Hops 3×20s（晨检胫骨按压≤1、单脚跳无痛才做；瑜伽垫或木地板）
+B2 台阶屈膝单腿静力提踵 Bent-Knee SL Calf Hold 2×30s/侧
+B3 单腿臀桥 Single Leg Glute Bridge 2×10/侧
+B4 弹力带侧步走 Lateral Band Walk 1×15/侧
+B5 台阶勾脚尖 Tibialis Raise 1×12（微热即停）
+B6 弹力带罗马尼亚硬拉 Romanian Deadlift (Dumbbell)，用弹力带代替 1×12
+"""
+
+[[workout]]
+date = "2026-12-16"
+type = "WeightTraining"
+template = "C"
+minutes = 15
+name = "W51 周三 核心 C"
+steps = """
+跑后 2 小时内或晚上（Hevy：Marathon - Runner Core）
+C1 死虫 Dead Bug 3×10/侧
+C2 侧平板 Side Plank / 哥本哈根 Copenhagen Plank 3×25–30s/侧（哥本哈根用膝盖架沙发短力臂版）
+C3 弹力带帕洛夫推举 Pallof Press 3×10/侧（带子固定在门上）
+C4 鸟狗 Bird Dog 2×10/侧
+"""
