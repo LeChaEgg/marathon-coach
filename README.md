@@ -51,7 +51,7 @@ python3 -m coach init --reset --yes    # 清掉原作者的个人数据（报告
 - `[injury]`：伤病史和重点防范部位
 - `[pb]`：5 km / 10 km / 半马 PB（没有就删）
 - `[devices] baseline_since`：换过手表的话，填换设备的日期，之前的 HRV/静息心率不参与基线
-- `[location]`：天气修正用的默认位置，建议只留一位小数
+- `[location]`：天气修正用的默认位置，建议只留一位小数；在日本可以再填附近的气象厅 AMeDAS 测站号（`amedas`），近期跑步优先用实测温湿度
 - `[score]`：评分用的心率范围，注释里给了按 LTHR 比例推算的办法
 
 不知道 LTHR 和最大心率时，先用 Intervals.icu 的估计值，之后做一次 30 分钟全力测试再更新（测试周怎么做见 `.cursor/skills/weekly-review/SKILL.md`）。
@@ -120,7 +120,7 @@ python3 -m coach sync --full
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（模板 athlete.example.toml）
 coach/                  同步与分析脚本（纯标准库）；scoring.py 跑力评分，weather.py 天气，server.py + templates/app.html 训练中心
-data/                   Intervals.icu 本地缓存（不提交，可重建）；data/weather/ 是 Open-Meteo 逐小时天气缓存
+data/                   Intervals.icu 本地缓存（不提交，可重建）；data/weather/ 是 Open-Meteo 逐小时天气和 AMeDAS 实测缓存
 journal/feedback.jsonl  主观反馈与跑步类型修正（只追加）
 plan/                   season_plan.md 赛季周期计划；weeks/ 每周逐日计划
 reports/                daily / runs / weekly 报告 + 教练结论

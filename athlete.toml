@@ -51,6 +51,10 @@ previous_label = "Garmin"         # 换设备前的设备
 name = "茅ヶ崎"
 lat = 35.3
 lon = 139.4
+# 气象厅 AMeDAS 测站（可选，只限日本）：离家 30 km 内、近 9 天的跑步优先用它的 10 分钟实测气温/湿度。
+# 测站号见 https://www.jma.go.jp/bosai/amedas/const/amedastable.json；要选观测湿度的站（并非所有测站都有）。
+amedas = "46141"
+amedas_name = "辻堂"
 
 # 训练计划激进程度 1–5（coach/style.py）：1 保守｜2 稳健｜3 标准｜4 积极｜5 激进
 # 只改变跑量/负荷规则；疼痛与红旗规则在所有档位都不变。可在训练中心「赛季」页调整。

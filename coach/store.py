@@ -128,24 +128,36 @@ def _start_latlng(streams):
 
 
 def sync_weather(acts, cfg, quiet=False):
-    """Fetch hourly weather for every run date; failures only warn."""
-    by_loc = {}
+    """Fetch hourly weather for every run date, plus AMeDAS observations for recent runs near home;
+    failures only warn."""
+    by_loc, by_stn = {}, {}
     s_since = cfg["sync"].get("streams_since", cfg["sync"]["history_start"])
     for a in acts.values():
         if not is_run(a) or is_placeholder(a) or (a.get("start_date_local") or "")[:10] < s_since:
             continue
-        lat, lon, _ = weather.location_for(detail(a["id"]), cfg)
+        lat, lon, src = weather.location_for(detail(a["id"]), cfg)
         by_loc.setdefault((lat, lon), set()).add(a["start_date_local"][:10])
-    n = 0
+        code, _ = weather.amedas_station(cfg, src)
+        w = weather.run_window(a)
+        if code and w and not a.get("trainer") and a.get("type") != "VirtualRun":
+            by_stn.setdefault(code, []).append(w)
+    n = n_obs = 0
+    err = None
     for (lat, lon), dates in by_loc.items():
         try:
             n += weather.ensure(lat, lon, dates)
         except weather.WeatherError as e:
-            log(f"  天气读取失败（评分将不做温湿度修正）：{e}")
-            return n, str(e)
-    if n and not quiet:
-        log(f"  天气：更新 {n} 小时（{len(by_loc)} 个位置）")
-    return n, None
+            log(f"  天气读取失败（缺天气的跑步不做温湿度修正）：{e}")
+            err = err or str(e)
+    for code, windows in by_stn.items():
+        try:
+            n_obs += weather.ensure_amedas(code, windows)
+        except weather.WeatherError as e:
+            log(f"  气象厅实测读取失败（改用 Open-Meteo 模型值）：{e}")
+            err = err or f"{e}（已改用 Open-Meteo 模型值）"
+    if (n or n_obs) and not quiet:
+        log(f"  天气：更新 {n} 小时（{len(by_loc)} 个位置）" + (f"，气象厅实测 {n_obs} 条" if n_obs else ""))
+    return n, err
 
 
 def _merge_window(cache, fresh, oldest, newest, key_date):
@@ -285,7 +297,10 @@ def rebuild_metrics(cfg=None, force=False):
         lat, lon, src = weather.location_for(det, cfg)
         if (lat, lon) not in wcache:
             wcache[(lat, lon)] = weather.load(lat, lon)
-        wx = weather.conditions(a, lat, lon, src, wcache[(lat, lon)])
+        code, stn = weather.amedas_station(cfg, src)
+        if code and code not in wcache:
+            wcache[code] = weather.load_amedas(code)["obs"]
+        wx = weather.conditions(a, lat, lon, src, wcache[(lat, lon)], wcache.get(code) if code else None, stn)
         if (old and old.get("v") == METRICS_VERSION and old.get("analyzed") == a.get("analyzed")
                 and old.get("has_streams") == has_s and old.get("type") == (want_type or old.get("type_auto"))
                 and old.get("score_key") == score_key(rhr, wx)):
