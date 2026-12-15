@@ -3,7 +3,7 @@ import math
 
 from .util import linreg, mean, median, stdev
 
-METRICS_VERSION = 11
+METRICS_VERSION = 12
 
 RUN_TYPES = {"Run", "VirtualRun", "TrailRun"}
 QUALITY_TYPES = {"interval", "threshold", "tempo", "long_quality", "race"}
@@ -34,6 +34,15 @@ BEST_DISTANCES = [(400, "400m"), (1000, "1km"), (1609, "1mile"), (3000, "3km"), 
 BEST_DURATIONS = [(600, "10min"), (1200, "20min"), (1800, "30min"), (3600, "60min")]
 
 DEFAULT_SLOPE = 0.022  # m/s per bpm, used when pooled fit is not reliable
+
+# Altitude: the watch's barometric altitude is preferred over Intervals' DEM correction
+# (fixed_altitude), which adds false climbs on loops, slopes, bridges and embankments.
+ALT_TRIM_S = 120          # barometer settles after the start: hold the first 2 min at the settled value
+ALT_STEP_M = 2.0          # a step between valid samples >= 2 m and > 1.5 m/s is an artifact, not terrain
+ALT_STEP_RATE = 1.5
+ALT_MAX_STEPS = 5         # more artifacts than this -> barometer unreliable, use DEM
+GRADE_DEADBAND_M = 1.0    # |delta z| < 1 m over a segment counts as flat (barometer noise)
+GAIN_HYST_M = 2.0         # climb/descent counted only after a 2 m reversal
 
 
 def is_run(a):
@@ -76,6 +85,92 @@ def _rolling(xs, w):
     return out
 
 
+def _fill_gaps(vals, d):
+    """Fill None by linear interpolation along distance; hold the ends. None if no valid sample."""
+    idx = [i for i, x in enumerate(vals) if x is not None]
+    if not idx:
+        return None
+    out = list(vals)
+    for p, i in zip(idx, idx[1:]):
+        if i - p > 1:
+            span = d[i] - d[p]
+            for k in range(p + 1, i):
+                fr = (d[k] - d[p]) / span if span > 0 else (k - p) / (i - p)
+                out[k] = vals[p] + (vals[i] - vals[p]) * fr
+    for k in range(idx[0]):
+        out[k] = vals[idx[0]]
+    for k in range(idx[-1] + 1, len(out)):
+        out[k] = vals[idx[-1]]
+    return out
+
+
+def _clean_watch_alt(alt, t, d):
+    """Barometric altitude: remove single-step artifacts (0.0 placeholders, recalibration jumps),
+    fill gaps along distance, hold the first ALT_TRIM_S seconds. Returns (series, n_steps)."""
+    idx = [i for i, x in enumerate(alt) if x is not None]
+    if not idx:
+        return None, 0
+    vals, shift, steps = list(alt), 0.0, 0
+    for p, i in zip(idx, idx[1:]):
+        dz = alt[i] - alt[p]
+        if t[i] > ALT_TRIM_S and abs(dz) >= ALT_STEP_M and abs(dz) / max(1, t[i] - t[p]) > ALT_STEP_RATE:
+            shift -= dz
+            steps += 1
+        vals[i] = alt[i] + shift
+    vals = _fill_gaps(vals, d)
+    k0 = next((k for k, tt in enumerate(t) if tt >= ALT_TRIM_S), None)
+    if k0:
+        vals[:k0] = [vals[k0]] * k0
+    return vals, steps
+
+
+def pick_altitude(s, t, d):
+    """(altitude series or None, source): watch barometer first, Intervals DEM as fallback."""
+    n = len(t)
+    if not n:
+        return None, None
+    raw, dem = s.get("altitude") or [], s.get("fixed_altitude") or []
+    dem_f = _fill_gaps(dem, d) if len(dem) == n else None
+    if len(raw) == n and sum(x is not None for x in raw) >= 0.5 * n:
+        watch, steps = _clean_watch_alt(raw, t, d)
+        flat = (max(watch) - min(watch) < 0.3 and t[-1] >= 600
+                and dem_f and max(dem_f) - min(dem_f) >= 10)  # flat-lined: no barometer
+        if steps <= ALT_MAX_STEPS and not flat:
+            return watch, "watch"
+    if dem_f:
+        return dem_f, "dem"
+    return None, None
+
+
+def _gain_loss(alt, a, b, thr=GAIN_HYST_M):
+    """Climb/descent between turning points confirmed by a reversal of >= thr metres."""
+    gain = loss = 0.0
+    anchor = ext = alt[a]
+    up = None
+    for i in range(a + 1, b + 1):
+        x = alt[i]
+        if up is None:
+            if abs(x - anchor) >= thr:
+                up, ext = x > anchor, x
+        elif up:
+            if x > ext:
+                ext = x
+            elif ext - x >= thr:
+                gain += ext - anchor
+                anchor, ext, up = ext, x, False
+        else:
+            if x < ext:
+                ext = x
+            elif x - ext >= thr:
+                loss += anchor - ext
+                anchor, ext, up = ext, x, True
+    if up:
+        gain += ext - anchor
+    elif up is False:
+        loss += anchor - ext
+    return gain, loss
+
+
 class Series:
     def __init__(self, s):
         self.t = s.get("time") or []
@@ -87,8 +182,8 @@ class Series:
         cad = s.get("cadence") or [None] * self.n
         med = median([c for c in cad if c])
         self.cad = [c * 2 if (c and med and med < 120) else c for c in cad]  # -> steps/min
-        alt = s.get("fixed_altitude") or s.get("altitude")
-        self.alt = _rolling(_ffill(alt), 15) if alt and any(a is not None for a in alt) else None
+        alt, self.alt_src = pick_altitude(s, self.t, self.d)
+        self.alt = _rolling(alt, 15) if alt else None
         self.watts = s.get("watts") or [None] * self.n
         self.gct = s.get("stance_time") or [None] * self.n
         self.vo = s.get("vertical_oscillation") or [None] * self.n
@@ -134,15 +229,9 @@ class Series:
             "cad": self.wavg(self.cad, a, b), "watts": self.wavg(self.watts, a, b),
         }
         if self.alt:
-            gain = loss = 0.0
-            for i in range(a + 1, b + 1):
-                dz = self.alt[i] - self.alt[i - 1]
-                if dz > 0:
-                    gain += dz
-                else:
-                    loss -= dz
-            out["gain"], out["loss"] = gain, loss
-            grade = (self.alt[b] - self.alt[a]) / dist if dist > 50 else 0.0
+            out["gain"], out["loss"] = _gain_loss(self.alt, a, b)
+            dz = self.alt[b] - self.alt[a]
+            grade = dz / dist if dist > 50 and abs(dz) >= GRADE_DEADBAND_M else 0.0
             out["grade"] = grade
             if out["speed"]:
                 g = grade * 100
@@ -365,6 +454,7 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
         "load": act.get("icu_training_load"), "trimp": act.get("trimp"),
         "rpe": act.get("icu_rpe"), "feel": act.get("feel"),
         "icu_decoupling": act.get("decoupling"), "elev_gain": act.get("total_elevation_gain"),
+        "icu_elev_gain": act.get("total_elevation_gain"), "icu_gap_speed": act.get("gap"), "alt_src": S.alt_src,
         "zone_secs": act.get("icu_hr_zone_times"), "has_streams": S.n > 0,
         "analyzed": act.get("analyzed"),
     }
@@ -373,6 +463,11 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
     reps, strides = ([], [])
     if S.n > 10:
         m["splits"] = km_splits(S)
+        if S.alt:  # local GAP / climb from the chosen altitude source (Intervals' use its DEM)
+            gs = [s for s in m["splits"] if s.get("gap_speed") and s.get("speed")]
+            if gs and m["speed"]:  # distance-weighted grade factor applied to the official average speed
+                m["gap_speed"] = m["speed"] * sum(s["gap_speed"] * s["mt"] for s in gs) / sum(s["speed"] * s["mt"] for s in gs)
+            m["elev_gain"] = _gain_loss(S.alt, 0, S.n - 1)[0]
         full = [s for s in m["splits"] if not s.get("partial") and s["speed"]]
         if len(full) >= 3:
             paces = [1000 / s["speed"] for s in full]

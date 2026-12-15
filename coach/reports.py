@@ -777,7 +777,7 @@ def run_report(ref=None, sync_err=None):
         ["平均/最高心率", f"{fnum(m['hr'], 0)} / {fnum(m['hr_max'], 0)}", "平均心率 %LTHR", fnum(m["hr"] / lthr * 100 if m["hr"] else None, 0, "%")],
         ["训练负荷 / TRIMP", f"{fnum(m['load'], 0)} / {fnum(m['trimp'], 0)}", "RPE / feel", f"{fnum(m['rpe'], 0)} / {fnum(m['feel'], 0)}"],
         ["EF（m/min/bpm）", fnum(m.get("ef"), 2), f"AeI（标准化到HR{ref_hr}的配速）", fmt_speed_pace(a_now)],
-        ["脱钩 Pa:HR（本地/Intervals）", f"{signed(m.get('decoupling'), 1, '%')} / {signed(m.get('icu_decoupling'), 1, '%')}", "累计爬升", fnum(m.get("elev_gain"), 0, " m")],
+        ["脱钩 Pa:HR（本地/Intervals）", f"{signed(m.get('decoupling'), 1, '%')} / {signed(m.get('icu_decoupling'), 1, '%')}", "累计爬升", fnum(m.get("elev_gain"), 0, " m") + {"watch": "（手表气压）", "dem": "（DEM）"}.get(m.get("alt_src"), "")],
         ["步频", fnum(dyn.get("cad"), 0, " spm"), "步幅", fnum(dyn.get("step"), 2, " m")],
         ["触地时间", fnum(dyn.get("gct"), 0, " ms"), "垂直振幅 / 垂直比", f"{fnum((dyn.get('vo') or 0) / 10 or None, 1, ' cm')} / {fnum(dyn.get('vr'), 1, '%')}"],
         ["功率", fnum(dyn.get("watts"), 0, " W"), "W/kg", fnum((dyn.get("watts") or 0) / cfg["athlete"]["weight_kg"] or None, 2)],
