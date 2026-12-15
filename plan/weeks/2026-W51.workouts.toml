@@ -38,16 +38,8 @@ steps = """
 
 [[workout]]
 date = "2026-12-18"
-load = 46
-name = "W51 周五 轻松跑 12 km"
-steps = """
-- 12km ≤142bpm
-"""
-
-[[workout]]
-date = "2026-12-19"
 load = 23
-name = "W51 周六 放松跑 6 km（末 2 km 碳板鞋 + 3×20s）"
+name = "W51 周五 放松跑 6 km（末 2 km 碳板鞋 + 3×20s）"
 steps = """
 - 5.5km ≤138bpm
 Strides 3x
@@ -56,8 +48,8 @@ Strides 3x
 """
 
 [[workout]]
-date = "2026-12-20"
-name = "W51 周日 10 km 测试（目标 ≤39:30，km1 3:58–4:02）"
+date = "2026-12-19"
+name = "W51 周六 10 km 测试（目标 ≤39:30，km1 3:58–4:02）"
 steps = """
 Warmup
 - 2km ≤147bpm
