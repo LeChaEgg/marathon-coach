@@ -12,26 +12,12 @@ Strides 4x
 - 60s ≤140bpm
 """
 
+# 12-16 早上已完成 4×1 km（原课表见 2026-W51.md）。一天只能上传一条跑步课，所以这一天换成晚上的恢复跑：
+# 用户 12-16 决定把周四的恢复跑提前到当晚（周四下雨），周四改为全休。
 [[workout]]
 date = "2026-12-16"
-name = "W51 周三 4×1 km（前2组 3:57–4:02，后2组 3:50–3:56）"
-steps = """
-Warmup
-- 3km ≤147bpm
-Strides 4x
-- 20s 160-175bpm
-- 40s ≤140bpm
-Activation 4x
-- 1km 170-178bpm
-- 2m ≤140bpm
-Cooldown
-- 3km ≤140bpm
-"""
-
-[[workout]]
-date = "2026-12-17"
 load = 34
-name = "W51 周四 恢复跑 9 km"
+name = "W51 周三晚 恢复跑 9 km（周四提前；腿沉可缩到 6 km）"
 steps = """
 - 9km ≤138bpm
 """
@@ -49,16 +35,15 @@ Strides 3x
 
 [[workout]]
 date = "2026-12-19"
-name = "W51 周六 10 km 测试（目标 ≤39:30，km1 3:58–4:02）"
+name = "W51 周六 10 km 测试 10×1 km（km1–2 3:55–4:00，km3–8 3:50–3:55，km9–10 全力）"
 steps = """
 Warmup
 - 2km ≤147bpm
 Strides 3x
 - 20s 160-175bpm
 - 60s ≤140bpm
-Test
-- 5km 168-177bpm
-- 5km 173-190bpm
+Test 10x
+- 1km 170-185bpm
 Cooldown
 - 2km ≤147bpm
 """
