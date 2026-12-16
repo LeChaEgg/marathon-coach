@@ -50,7 +50,7 @@
 1. 报告命令会先增量同步（wellness、activities、跑步的分段与逐秒数据），再用最近 14–28 天数据计算。**运行时直接申请 `full_network` 权限**，默认 sandbox 可能出现 DNS 失败或 403。
 2. 报告顶部会显示同步时间；如果出现“同步失败，使用缓存”，先排查网络/认证（见下），再向用户说明具体原因。不能把失败写成“没有数据”，也不能用缓存冒充最新数据。
 3. API 观察值、用户主观反馈和既有基线要分开写。没有当天活动数据时，不得声称已经评估了当天训练。
-4. 需要原始分段时，`data/details/<id>.json` 有 `icu_intervals`，`data/streams/<id>.json.gz` 有逐秒数据。
+4. 需要原始分段时，`data/details/<id>.json` 有 `icu_intervals`（Intervals 自动识别，边界不准）和 `laps`（手表分圈，取自原始 FIT；间歇每组的起止以它为准），`data/streams/<id>.json.gz` 有逐秒数据。
 5. 同步时会从 Open-Meteo（无需 key，只读）补齐跑步当天的逐小时天气，离家近的近 9 天跑步再取气象厅 AMeDAS 测站（`athlete.toml [location] amedas`）的 10 分钟实测温湿度，用于跑力评分的温湿度修正。请求会自动重试并换备用服务器，仍失败只会产生警告：报告顶部会显示“天气获取失败”，受影响的跑步不做修正，要向用户说明。
 
 ## Intervals.icu API 访问方式
@@ -109,7 +109,8 @@
 
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（数值变化改这里；模板见 athlete.example.toml）
-coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，weather.py 天气，server.py + templates/app.html 训练中心，dashboard.py 看板数据
+coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，weather.py 天气，fit.py 读原始 FIT 的手表分圈，server.py + templates/app.html 训练中心，dashboard.py 看板数据
+tests/                  单元测试（python3 -m unittest discover tests）
 data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存
 journal/feedback.jsonl  主观反馈与跑步类型修正
 plan/season_plan.md     赛季周期计划（23 周）

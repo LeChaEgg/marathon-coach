@@ -23,14 +23,14 @@ class Intervals:
     def get(self, path, params=None, retries=3):
         return self._request("GET", path, params, None, retries)
 
-    def _request(self, method, path, params=None, body=None, retries=3):
+    def _request(self, method, path, params=None, body=None, retries=3, raw=False):
         url = BASE + path.replace("{aid}", self.athlete_id)
         if params:
             url += "?" + urllib.parse.urlencode(params)
         headers = {
             "Authorization": self._auth,
             "User-Agent": "tokyo-marathon-coach/1.0",
-            "Accept": "application/json",
+            "Accept": "*/*" if raw else "application/json",
         }
         data = None
         if body is not None:
@@ -41,8 +41,10 @@ class Intervals:
         for attempt in range(retries):
             try:
                 with urllib.request.urlopen(req, timeout=60) as r:
-                    raw = r.read()
-                    return json.loads(raw) if raw else None
+                    out = r.read()
+                    if raw:
+                        return out
+                    return json.loads(out) if out else None
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
                     raise ApiError(
@@ -72,6 +74,10 @@ class Intervals:
 
     def activity(self, aid):
         return self.get(f"/api/v1/activity/{aid}", {"intervals": "true"})
+
+    def activity_file(self, aid):
+        """Original uploaded file (FIT from the watch, possibly gzipped): the only place with device laps."""
+        return self._request("GET", f"/api/v1/activity/{aid}/file", raw=True)
 
     def streams(self, aid, types):
         return self.get(f"/api/v1/activity/{aid}/streams.json", {"types": ",".join(types)})

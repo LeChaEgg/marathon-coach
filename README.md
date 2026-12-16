@@ -119,7 +119,8 @@ python3 -m coach sync --full
 
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（模板 athlete.example.toml）
-coach/                  同步与分析脚本（纯标准库）；scoring.py 跑力评分，weather.py 天气，server.py + templates/app.html 训练中心
+coach/                  同步与分析脚本（纯标准库）；scoring.py 跑力评分，weather.py 天气，fit.py 读手表分圈，server.py + templates/app.html 训练中心
+tests/                  单元测试：python3 -m unittest discover tests
 data/                   Intervals.icu 本地缓存（不提交，可重建）；data/weather/ 是 Open-Meteo 逐小时天气和 AMeDAS 实测缓存
 journal/feedback.jsonl  主观反馈与跑步类型修正（只追加）
 plan/                   season_plan.md 赛季周期计划；weeks/ 每周逐日计划

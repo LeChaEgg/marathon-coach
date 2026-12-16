@@ -2,10 +2,11 @@
 import datetime as dt
 import gzip
 import json
+import struct
 import sys
 import time
 
-from . import weather
+from . import fit, weather
 from .api import ApiError, Intervals
 from .config import DATA, JOURNAL, atomic_replace, load_config
 from .metrics import METRICS_VERSION, analyze_run, is_placeholder, is_run, score_key
@@ -70,6 +71,16 @@ def events():
 
 def detail(aid):
     return _load(D_DETAILS / f"{aid}.json", None)
+
+
+def fetch_laps(api, aid):
+    """Device laps from the original file; [] if the file has none or can't be read, None to retry later."""
+    try:
+        return fit.laps(api.activity_file(aid))
+    except ApiError as e:
+        return [] if str(e).startswith("HTTP 404") else None  # 404: no original file (e.g. Strava-linked)
+    except (ValueError, IndexError, OSError, EOFError, struct.error):
+        return []
 
 
 def streams(aid):
@@ -248,6 +259,25 @@ def sync(full=False, fetch_streams=True, quiet=False):
                     log(f"    {k}/{len(todo)}")
                 time.sleep(0.2)
 
+        # device laps (original FIT): Intervals.icu only returns its own auto-detected intervals
+        lap_todo = [a for a in acts.values() if is_run(a) and (a.get("icu_lap_count") or 0) >= 2
+                    and (a.get("start_date_local") or "")[:10] >= s_since
+                    and (det := detail(a["id"])) is not None and "laps" not in det]
+        if lap_todo and not quiet:
+            log(f"  读取 {len(lap_todo)} 个跑步的手表分圈（原始 FIT）…")
+        for k, a in enumerate(lap_todo, 1):
+            laps = fetch_laps(api, a["id"])
+            if laps is None:
+                log(f"  {a['id']} 原始文件读取失败，下次同步再试")
+                continue
+            det = detail(a["id"])
+            det["laps"] = laps
+            _save(D_DETAILS / f"{a['id']}.json", det)
+            if len(lap_todo) > 20:
+                if k % 50 == 0 and not quiet:
+                    log(f"    {k}/{len(lap_todo)}")
+                time.sleep(0.2)
+
     _, werr = sync_weather(acts, cfg, quiet)
     st["weather_error"] = werr
     st["last_sync"] = dt.datetime.now().isoformat(timespec="seconds")
@@ -303,6 +333,7 @@ def rebuild_metrics(cfg=None, force=False):
         wx = weather.conditions(a, lat, lon, src, wcache[(lat, lon)], wcache.get(code) if code else None, stn)
         if (old and old.get("v") == METRICS_VERSION and old.get("analyzed") == a.get("analyzed")
                 and old.get("has_streams") == has_s and old.get("type") == (want_type or old.get("type_auto"))
+                and old.get("laps_n", 0) == len((det or {}).get("laps") or [])
                 and old.get("score_key") == score_key(rhr, wx)):
             continue
         rm[a["id"]] = analyze_run(a, det, streams(a["id"]) if has_s else None, cfg, want_type, rhr, rhr_src, wx)

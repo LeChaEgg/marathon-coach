@@ -1,9 +1,10 @@
 """Quantitative run analysis from Intervals.icu activity + streams."""
+import bisect
 import math
 
 from .util import linreg, mean, median, stdev
 
-METRICS_VERSION = 12
+METRICS_VERSION = 13  # 13: rep edges snapped to the watch's laps
 
 RUN_TYPES = {"Run", "VirtualRun", "TrailRun"}
 QUALITY_TYPES = {"interval", "threshold", "tempo", "long_quality", "race"}
@@ -360,11 +361,15 @@ def detect_surges(S, thr_speed=None):
         sg["end_s"] = S.t[b]
         sg["i"] = [a, b]
         sg["start_s"] = S.t[a]
-        j = min(S.n - 1, next((k for k in range(b, S.n) if S.t[k] - S.t[b] >= 60), S.n - 1))
-        if S.hr[j] and sg["hr_max"]:
-            sg["hrr60"] = sg["hr_max"] - S.hr[j]
+        _add_hrr60(S, sg, b)
         (reps if dur >= 45 else strides).append(sg)
     return reps, strides
+
+
+def _add_hrr60(S, sg, b):
+    j = min(S.n - 1, next((k for k in range(b, S.n) if S.t[k] - S.t[b] >= 60), S.n - 1))
+    if S.hr[j] and sg["hr_max"]:
+        sg["hrr60"] = sg["hr_max"] - S.hr[j]
 
 
 def icu_reps(detail):
@@ -381,6 +386,61 @@ def icu_reps(detail):
              "cad": (x.get("average_cadence") or 0) * (2 if (x.get("average_cadence") or 0) < 120 else 1) or None,
              "i": [x["start_index"], x["end_index"]] if x.get("end_index") else None}
             for x in work]
+
+
+LAP_MIN_OVERLAP = 0.5    # a device lap belongs to a rep when ≥50 % of the lap lies inside the detected rep
+LAP_SNAP_MIN_SPEED = 0.98  # true rep edges cut the slow run-in/run-out, so the snapped rep must not get slower
+                           # (guards against auto-laps every 1 km that don't line up with the effort)
+AUTO_LAP_DISTANCES = (1000.0, 1609.344)  # auto-split every 1 km / 1 mile: laps unrelated to where efforts start
+
+
+def _auto_laps(laps):
+    ds = [L.get("dist") for L in laps[:-1] if L.get("dist")]
+    return len(ds) >= 2 and any(sum(abs(x - D) <= 0.02 * D for x in ds) >= 0.5 * len(ds) for D in AUTO_LAP_DISTANCES)
+
+
+def snap_to_laps(S, reps, laps):
+    """Move detected rep edges (Intervals.icu auto-intervals or stream surges) onto the watch's laps.
+
+    Intervals.icu's detected edges are typically 3-7 s late at the start and 6-18 s late at the end, so a
+    rep picks up the run-out and walking (2026-12-16: rep 2 read 1005 m @4:00 vs the watch's 1.00 km @3:50).
+    """
+    if not laps or not reps or not S.n or _auto_laps(laps):
+        return reps
+    bounds = []
+    for L in laps:
+        a = min(S.n - 1, bisect.bisect_left(S.t, L["start"]))
+        b = min(S.n - 1, bisect.bisect_left(S.t, L["start"] + L["elapsed"]))
+        if b > a:
+            bounds.append((a, b))
+    out = []
+    for r in reps:
+        if not r.get("i") or not r.get("speed"):
+            out.append(r)
+            continue
+        a, b = min(r["i"][0], S.n - 1), min(r["i"][1], S.n - 1)  # Intervals' end_index is exclusive
+        hit = [(la, lb) for la, lb in bounds
+               if min(S.t[b], S.t[lb]) - max(S.t[a], S.t[la]) >= LAP_MIN_OVERLAP * (S.t[lb] - S.t[la])]
+        if not hit:
+            out.append(r)
+            continue
+        na, nb = hit[0][0], hit[-1][1]
+        sg = S.seg(na, nb)
+        if not sg["speed"] or sg["speed"] < LAP_SNAP_MIN_SPEED * r["speed"]:
+            out.append(r)
+            continue
+        sg.update({"i": [na, nb], "start_s": S.t[na], "end_s": S.t[nb], "lap": True})
+        _add_hrr60(S, sg, nb)
+        out.append(sg)
+    snapped = [r["i"] for r in out if r.get("lap")]
+    res = []
+    for r in out:  # drop detections that fall inside another rep's lap (Intervals split one lap in two)
+        if not r.get("lap") and r.get("i") and any(x[0] <= r["i"][0] and r["i"][1] <= x[1] for x in snapped):
+            continue
+        if r.get("lap") and res and res[-1].get("i") == r["i"]:
+            continue
+        res.append(r)
+    return res
 
 
 def longest_block_above(S, hr_floor, smooth=60):
@@ -500,6 +560,9 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
         ir = icu_reps(detail)
         if ir:
             reps = ir
+        laps = (detail or {}).get("laps")
+        reps = snap_to_laps(S, reps, laps)
+        m["laps_n"] = len(laps or [])
         m["reps"], m["strides"] = reps, strides
         m["sustained_z3_min"] = longest_block_above(S, zones[1] + 1) / 60
         m["sustained_z4_min"] = longest_block_above(S, zones[2] + 1) / 60
