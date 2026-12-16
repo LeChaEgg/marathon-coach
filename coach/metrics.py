@@ -4,7 +4,7 @@ import math
 
 from .util import linreg, mean, median, stdev
 
-METRICS_VERSION = 13  # 13: rep edges snapped to the watch's laps
+METRICS_VERSION = 14  # 13: rep edges snapped to the watch's laps; 14: reps/strides from workout laps
 
 RUN_TYPES = {"Run", "VirtualRun", "TrailRun"}
 QUALITY_TYPES = {"interval", "threshold", "tempo", "long_quality", "race"}
@@ -322,14 +322,22 @@ def _quantile(xs, q):
     return xs[min(len(xs) - 1, int(q * len(xs)))] if xs else None
 
 
+def _moving_speeds(S):
+    return [S.v[i] if (S.v[i] is not None and S.mov[i]) else 0.0 for i in range(S.n)]
+
+
+def _jog_speed(vs):
+    return _quantile([x for x in vs if x > 1.8], 0.30)
+
+
 def detect_surges(S, thr_speed=None):
     """Stream-based detection of faster segments (reps and strides).
 
     The reference is the 30th percentile of running speed (the jog/easy part), so sessions where
     reps fill half the run are still detected. Hysteresis: enter at +10%, leave below 93% of that.
     """
-    vs = [S.v[i] if (S.v[i] is not None and S.mov[i]) else 0.0 for i in range(S.n)]
-    base = _quantile([x for x in vs if x > 1.8], 0.30)
+    vs = _moving_speeds(S)
+    base = _jog_speed(vs)
     if not base:
         return [], []
     enter = max(base * 1.10, 0.75 * thr_speed if thr_speed else 0)
@@ -399,6 +407,63 @@ def _auto_laps(laps):
     return len(ds) >= 2 and any(sum(abs(x - D) <= 0.02 * D for x in ds) >= 0.5 * len(ds) for D in AUTO_LAP_DISTANCES)
 
 
+LAP_WORK_FACTOR = 1.10    # a lap is a work step when it is ≥10 % faster than the jog/easy reference
+LAP_JOIN = 0.95           # a lap next to a work lap and within 5 % of its pace is part of the same rep
+LAP_REP_MIN_S = 30        # work laps ≥30 s are reps (200 m repeats ≈ 40 s), shorter ones strides
+LAP_MIN_S = 8             # shorter laps are stray button presses
+
+
+def _lap_bounds(S, laps):
+    out = []
+    for L in laps:
+        a = min(S.n - 1, bisect.bisect_left(S.t, L["start"]))
+        b = min(S.n - 1, bisect.bisect_left(S.t, L["start"] + L["elapsed"]))
+        if b > a:
+            out.append((a, b))
+    return out
+
+
+def lap_reps(S, laps, thr_speed=None):
+    """Reps and strides straight from the watch's laps: a workout writes one lap per step.
+
+    A lap is a work step when its pace over elapsed time (standing still counts, so drill laps don't pass)
+    is clearly faster than the jog/easy reference (30th percentile of running speed, as in detect_surges).
+    A lap right next to a work lap and within 5 % of its pace joins it (Garmin splits a step into a 1 km
+    auto-lap plus a slightly slower remainder). Consecutive work laps are one rep. ≥30 s → rep, shorter →
+    stride. Returns None (use stream detection) when the laps can't describe the session: <3 laps,
+    auto 1 km / 1 mile splits, or no lap clearly faster.
+    """
+    if not laps or not S.n or _auto_laps(laps):
+        return None
+    bounds = _lap_bounds(S, laps)
+    base = _jog_speed(_moving_speeds(S))
+    if len(bounds) < 3 or not base:
+        return None
+    enter = max(base * LAP_WORK_FACTOR, 0.75 * thr_speed if thr_speed else 0)
+    sp = [(S.d[b] - S.d[a]) / (S.t[b] - S.t[a]) if S.t[b] - S.t[a] >= LAP_MIN_S else 0.0 for a, b in bounds]
+    hot = [x >= enter for x in sp]
+    near = lambda k, j: 0 <= j < len(sp) and hot[j] and bounds[j][1 - (j > k)] == bounds[k][j > k]
+    is_work = [hot[k] or (sp[k] > 0 and any(near(k, j) and sp[k] >= LAP_JOIN * sp[j] for j in (k - 1, k + 1)))
+               for k in range(len(sp))]
+    work = []
+    for (a, b), w in zip(bounds, is_work):
+        if not w:
+            continue
+        if work and work[-1][1] == a:
+            work[-1] = (work[-1][0], b)
+        else:
+            work.append((a, b))
+    reps, strides = [], []
+    for a, b in work:
+        sg = S.seg(a, b)
+        if not sg["speed"]:
+            continue
+        sg.update({"i": [a, b], "start_s": S.t[a], "end_s": S.t[b], "lap": True})
+        _add_hrr60(S, sg, b)
+        (reps if S.t[b] - S.t[a] >= LAP_REP_MIN_S else strides).append(sg)
+    return (reps, strides) if reps or strides else None
+
+
 def snap_to_laps(S, reps, laps):
     """Move detected rep edges (Intervals.icu auto-intervals or stream surges) onto the watch's laps.
 
@@ -407,12 +472,7 @@ def snap_to_laps(S, reps, laps):
     """
     if not laps or not reps or not S.n or _auto_laps(laps):
         return reps
-    bounds = []
-    for L in laps:
-        a = min(S.n - 1, bisect.bisect_left(S.t, L["start"]))
-        b = min(S.n - 1, bisect.bisect_left(S.t, L["start"] + L["elapsed"]))
-        if b > a:
-            bounds.append((a, b))
+    bounds = _lap_bounds(S, laps)
     out = []
     for r in reps:
         if not r.get("i") or not r.get("speed"):
@@ -556,12 +616,16 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
             if r and D / r["time"] <= cap:
                 m["best_dist"][lbl] = r
         m["best_dur"] = {lbl: r for W, lbl in BEST_DURATIONS if (r := best_by_duration(S, W))}
-        reps, strides = detect_surges(S, act.get("threshold_pace"))
-        ir = icu_reps(detail)
-        if ir:
-            reps = ir
         laps = (detail or {}).get("laps")
-        reps = snap_to_laps(S, reps, laps)
+        lr = lap_reps(S, laps, act.get("threshold_pace"))
+        if lr:  # the watch's workout steps
+            reps, strides = lr
+        else:
+            reps, strides = detect_surges(S, act.get("threshold_pace"))
+            ir = icu_reps(detail)
+            if ir:
+                reps = ir
+            reps = snap_to_laps(S, reps, laps)
         m["laps_n"] = len(laps or [])
         m["reps"], m["strides"] = reps, strides
         m["sustained_z3_min"] = longest_block_above(S, zones[1] + 1) / 60

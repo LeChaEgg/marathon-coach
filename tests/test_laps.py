@@ -4,7 +4,7 @@ import struct
 import unittest
 
 from coach import fit
-from coach.metrics import Series, snap_to_laps
+from coach.metrics import Series, lap_reps, snap_to_laps
 
 T0 = 1166308741  # FIT timestamp of the first record
 
@@ -123,6 +123,96 @@ class SnapToLapsTest(unittest.TestCase):
         S = _series(SESSION)
         out = snap_to_laps(S, [_rep(S, 306, 556)], SESSION_LAPS)
         self.assertEqual(out[0]["hrr60"], 170 - 140)
+
+
+def _laps(profile):
+    """One lap per profile step (like a watch workout: one lap per step)."""
+    out, t = [], 0
+    for n, _ in profile:
+        out.append({"start": t, "elapsed": n, "dist": None})
+        t += n
+    return out
+
+
+# warm-up 600 s, 2 strides (20 s fast / 40 s jog), 3 x (240 s rep / 120 s walk), cool-down 400 s
+WORKOUT = [(600, 3.0), (20, 4.2), (40, 2.8), (20, 4.2), (40, 2.8),
+           (240, 4.4), (120, 1.5), (240, 4.4), (120, 1.5), (240, 4.4), (120, 1.5), (400, 3.0)]
+
+
+class LapRepsTest(unittest.TestCase):
+    def test_workout_laps_are_the_reps_and_strides(self):
+        S = _series(WORKOUT)
+        reps, strides = lap_reps(S, _laps(WORKOUT))
+        self.assertEqual([r["i"] for r in reps], [[720, 960], [1080, 1320], [1440, 1680]])
+        self.assertEqual([r["i"] for r in strides], [[600, 620], [660, 680]])
+        self.assertTrue(all(r.get("lap") for r in reps + strides))
+        self.assertAlmostEqual(reps[0]["speed"], 4.4, delta=0.05)
+
+    def test_easy_run_with_stride_laps(self):
+        prof = [(3600, 3.1), (20, 4.3), (60, 2.9), (20, 4.3), (60, 2.9)]
+        reps, strides = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual(reps, [])
+        self.assertEqual(len(strides), 2)
+
+    def test_warm_up_and_cool_down_laps_are_not_reps(self):
+        # recoveries are slow jogs, so the warm-up/cool-down pace sits well above the slowest running
+        prof = [(900, 3.1), (240, 4.4), (180, 2.3), (240, 4.4), (180, 2.3), (240, 4.4), (180, 2.3), (900, 3.2)]
+        reps, _ = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual(len(reps), 3)
+
+    def test_consecutive_work_laps_are_one_rep(self):
+        # a tempo block the watch split into two laps (e.g. a lap press mid-block): one continuous rep
+        prof = [(600, 3.0), (300, 4.0), (300, 4.0), (600, 3.0)]
+        reps, _ = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual([r["i"] for r in reps], [[600, 1200]])
+
+    def test_200m_reps_are_reps_not_strides(self):
+        prof = [(600, 3.0)] + [(40, 5.0), (60, 2.0)] * 6 + [(600, 3.0)]
+        reps, strides = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual((len(reps), len(strides)), (6, 0))
+
+    def test_standing_lap_is_not_a_rep(self):
+        # drills: 10 s of running, then 50 s standing within one lap
+        prof = [(600, 3.0), (10, 4.4), (50, 0.0), (600, 3.0), (240, 4.4), (120, 1.5), (300, 3.0)]
+        laps = _laps(prof)
+        laps[1:3] = [{"start": 600, "elapsed": 60, "dist": None}]
+        reps, _ = lap_reps(_series(prof), laps)
+        self.assertEqual([r["i"] for r in reps], [[1260, 1500]])
+
+    def test_strides_with_modest_lap_average(self):
+        # a 20 s stride lap includes the acceleration, so its average is only ~13 % above the easy pace
+        prof = [(3600, 3.1), (20, 3.5), (60, 2.9), (20, 3.5), (60, 2.9)]
+        reps, strides = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual((len(reps), len(strides)), (0, 2))
+
+    def test_reps_12_percent_faster_than_jog(self):
+        prof = [(600, 3.0)] + [(240, 3.36), (120, 1.5)] * 3 + [(300, 3.0)]
+        reps, _ = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual(len(reps), 3)
+
+    def test_slightly_slower_remainder_lap_joins_its_rep(self):
+        # Garmin auto-laps 1 km inside a step: 1000 m lap + a remainder lap a little slower (-5 %)
+        # jog reference 3.45 → work from 3.80; the 3.75 remainder only gets in by joining its 1 km lap
+        prof = [(300, 3.45)] + [(255, 3.92), (225, 3.75), (210, 1.4)] * 3 + [(600, 3.45)]
+        reps, _ = lap_reps(_series(prof), _laps(prof))
+        self.assertEqual([r["i"] for r in reps], [[300, 780], [990, 1470], [1680, 2160]])
+
+    def test_too_few_laps_fall_back(self):
+        prof = [(3000, 3.0), (2700, 3.8)]  # e.g. 21 km easy + 10 km marathon pace as two laps
+        self.assertIsNone(lap_reps(_series(prof), _laps(prof)))
+
+    def test_auto_km_laps_fall_back(self):
+        S = _series([(600, 3.0), (500, 4.4), (300, 3.0)])
+        ends = [i for i in range(1, S.n) if int(S.d[i] // 1000) > int(S.d[i - 1] // 1000)]
+        starts = [0] + ends
+        auto = [{"start": a, "elapsed": b - a, "dist": S.d[b] - S.d[a]} for a, b in zip(starts, ends + [S.n - 1])]
+        self.assertIsNone(lap_reps(S, auto))
+
+    def test_no_fast_lap_falls_back(self):
+        # fartlek inside one long lap: the laps say nothing about the surges
+        prof = [(600, 3.0), (60, 4.4), (120, 3.0), (60, 4.4), (120, 3.0), (60, 4.4), (600, 3.0)]
+        laps = [{"start": 0, "elapsed": 600}, {"start": 600, "elapsed": 1020}, {"start": 1620, "elapsed": 1}]
+        self.assertIsNone(lap_reps(_series(prof), laps))
 
 
 class _FakeApi:
