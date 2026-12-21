@@ -88,3 +88,13 @@ noise_sd = { aerobic = 1.6, threshold = 2.5, speed = 2.2, endurance = 1.5 }   # 
 history_start = "2024-01-01"
 streams_since = "2024-01-01"
 overlap_days = 10
+
+# 常用固定环线的标称长度：跑后报告自动从 GPS 轨迹识别整圈，核对手表测距（coach/loops.py）。
+# 只写长度、不写坐标（仓库公开）；GPS 轨迹只缓存在本地 data/latlng/。
+[[loops]]
+name = "外圈"      # 运动场外圈，轻松跑/长距离
+length_m = 833
+
+[[loops]]
+name = "内圈"      # 运动场内圈，强度课
+length_m = 633

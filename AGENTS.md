@@ -109,9 +109,9 @@
 
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（数值变化改这里；模板见 athlete.example.toml）
-coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，weather.py 天气，fit.py 读原始 FIT 的手表分圈，server.py + templates/app.html 训练中心，dashboard.py 看板数据
+coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，loops.py 已知环线的手表测距核对，weather.py 天气，fit.py 读原始 FIT 的手表分圈，server.py + templates/app.html 训练中心，dashboard.py 看板数据
 tests/                  单元测试（python3 -m unittest discover tests）
-data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存
+data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存；data/latlng/ GPS 轨迹（只在本地，不提交）
 journal/feedback.jsonl  主观反馈与跑步类型修正
 plan/season_plan.md     赛季周期计划（23 周）
 plan/strength.md        力量训练方案：Hevy 四模版、器械对照、每周排期、赛季进阶与减载、疼痛降级规则

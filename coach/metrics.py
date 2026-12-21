@@ -558,7 +558,7 @@ def classify(act, dist_km, mt_min, zone_secs, sustained_min, reps, cfg):
     return "easy"
 
 
-def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src=None, wx=None):
+def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src=None, wx=None, latlng=None):
     S = Series(streams or {})
     zones = cfg["hr"]["zones"]
     dist = act.get("distance") or (S.d[-1] if S.n else 0)
@@ -631,6 +631,9 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
         m["sustained_z3_min"] = longest_block_above(S, zones[1] + 1) / 60
         m["sustained_z4_min"] = longest_block_above(S, zones[2] + 1) / 60
         m["bins"] = aerobic_bins(S)
+        if latlng:
+            from .loops import check
+            m["loops"] = check(streams, latlng, cfg)
     m["type_auto"] = classify(act, dist / 1000, mt / 60, m["zone_secs"], m.get("sustained_z3_min", 0), reps, cfg)
     m["type"] = override_type or m["type_auto"]
     if m["type"] == "interval" or m["treadmill"]:

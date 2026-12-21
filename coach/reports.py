@@ -7,6 +7,7 @@ from .config import (PLAN, REPORTS, baseline_label, baseline_since, goal_label, 
                      other_sports_text)
 from .metrics import (BEST_DISTANCES, GROUP_LABEL, QUALITY_TYPES, TYPE_GROUP, TYPE_LABEL, aei, is_placeholder, is_run,
                       pooled_fit, riegel, slope_from, tanda, time_for_vdot, vdot)
+from .loops import TOL as LOOP_TOL, loops_config
 from .readiness import assess, goal_vdot
 from .scoring import (DIM_LABEL, REP_MAX_S, REP_MIN_S, THR_REP_MAX_S, THR_REP_MIN_N, THR_REP_MIN_S, change_verdict, dim_value,
                       noise_sd, rolling_state, state_change)
@@ -743,6 +744,64 @@ def contribution_section(ctx, m):
 RUN_COLS = ["日期", "类型", "km", "时间", "配速", "GAP", "HR", "EF", "AeI", "跑力", "脱钩", "步频", "步幅m", "负荷", "RPE"]
 
 
+def _loop_suspect(x):
+    """GPS path itself far from the nominal length while the watch agrees with it: probably another route."""
+    return abs(x["gps"] / x["nominal"] - 1) > 0.025 and abs(x["watch"] / x["gps"] - 1) < 0.01
+
+
+def loop_section(ctx, m):
+    """Watch distance vs the nominal length of the athlete's fixed loops (athlete.toml [[loops]])."""
+    cl = loops_config(ctx.cfg)
+    if not cl or m.get("treadmill"):
+        return []
+    L = ["**距离核对（已知环线：" + "、".join(f"{n} {v:g} m" for n, v in cl) + "）**\n"]
+    lp = m.get("loops")
+    if lp is None:
+        return L + ["没有 GPS 轨迹，无法核对手表测距。\n"]
+    if not lp:
+        return L + ["本次没有在已知环线上连续跑满 2 整圈，无法核对手表测距。\n"]
+    rows, notes = [], []
+    for x in lp:
+        sd = f"，±{x['sd']:.0f}" if x.get("sd") is not None else ""
+        lp_pace = ""
+        if x.get("secs"):
+            lp_pace = f"{fmt_pace(x['secs'] / (x['n'] * x['watch']) * 1000)} → {fmt_pace(x['secs'] / (x['n'] * x['nominal']) * 1000)}"
+        rows.append([x["name"], f"{x['nominal']:g} m", x["n"], f"{x['watch']:.0f} m（{x['min']:.0f}–{x['max']:.0f}{sd}）",
+                     signed(x["err_pct"], 1, "%"), f"{x['gps']:.0f} m", lp_pace or "-"])
+        e = abs(x["err_pct"])
+        if _loop_suspect(x):
+            notes.append(f"{x['name']}：GPS 轨迹本身也只有 {x['gps']:.0f} m，可能不是这条环线或抄了近路，不作为测距判断")
+        elif e <= 1:
+            notes.append(f"{x['name']}：偏差 {signed(x['err_pct'], 1, '%')}，测距准确，配速可直接用")
+        elif e <= 2:
+            notes.append(f"{x['name']}：偏差 {signed(x['err_pct'], 1, '%')}，轻微，单次比较时留意")
+        else:
+            notes.append(f"{x['name']}：偏差 {signed(x['err_pct'], 1, '%')}，明显：手表配速比实际{'慢' if x['err_pct'] < 0 else '快'}约 "
+                         f"{abs(pace_s(m['speed']) * x['err_pct'] / 100):.0f} s/km，和其他跑步比配速、AeI、跑力时按标称修正")
+    L.append(md_table(["环线", "标称", "整圈", "手表每圈（范围）", "偏差", "GPS 轨迹", "环线配速 手表→按标称"], rows))
+    L.append("")
+    L += [f"- {n}" for n in notes]
+    # recent history per device, to follow calibration after a device change
+    d = parse_date(m["date"])
+    hist = {}
+    for x in ctx.runs(d - dt.timedelta(days=60), d):
+        if x["id"] == m["id"] or x["start"] > m["start"]:
+            continue
+        for y in x.get("loops") or []:
+            if not _loop_suspect(y):
+                h = hist.setdefault((x.get("device") or "-", y["name"], y["nominal"]), [0, 0, 0.0])
+                h[0] += 1
+                h[1] += y["n"]
+                h[2] += y["watch"] * y["n"]
+    if hist:
+        L.append("- 近 60 天（不含本次）：" + "；".join(
+            f"{dev}{'（本设备）' if dev == m.get('device') else ''} {name} {r} 次 {n} 圈，均 {w / n:.0f} m（{signed((w / n / nom - 1) * 100, 1, '%')}）"
+            for (dev, name, nom), (r, n, w) in sorted(hist.items(), key=lambda kv: (kv[0][0] != m.get("device"), -kv[0][2]))))
+    L.append(f"\n识别方法：GPS 轨迹回到同一点（≤8 m）且路径长度在标称 ±{LOOP_TOL * 100:.0f}% 内、围成闭环的整圈，同一处 ≥2 圈才计入；"
+             "偏差 = 手表每圈距离 / 标称 − 1（标称按场地标示，GPS 轨迹列仅供判断是否跑的是这条环线）。\n")
+    return L
+
+
 def resolve_activity(ctx, ref):
     runs = ctx.runs()
     if not runs:
@@ -792,6 +851,7 @@ def run_report(ref=None, sync_err=None):
     ]
     L.append(md_table(["指标", "值", "指标", "值"], rows))
     L.append("")
+    L += loop_section(ctx, m)
 
     L += score_section(ctx, m)
     if m.get("score") is not None:

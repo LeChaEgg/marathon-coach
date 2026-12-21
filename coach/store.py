@@ -6,7 +6,7 @@ import struct
 import sys
 import time
 
-from . import fit, weather
+from . import fit, loops, weather
 from .api import ApiError, Intervals
 from .config import DATA, JOURNAL, atomic_replace, load_config
 from .metrics import METRICS_VERSION, analyze_run, is_placeholder, is_run, score_key
@@ -22,6 +22,8 @@ F_STATE = DATA / "sync_state.json"
 F_METRICS = DATA / "run_metrics.json"
 D_DETAILS = DATA / "details"
 D_STREAMS = DATA / "streams"
+D_LATLNG = DATA / "latlng"  # GPS track, local only (data/ is gitignored): used for the loop distance check
+LATLNG_BACKFILL_DAYS = 180
 F_FEEDBACK = JOURNAL / "feedback.jsonl"
 
 DROP_KEYS = {"skyline_chart_bytes", "icu_athlete_id", "external_id", "oauth_client_id", "file_sport_index"}
@@ -89,6 +91,24 @@ def streams(aid):
         return None
     with gzip.open(p, "rt", encoding="utf-8") as f:
         return json.load(f)
+
+
+def latlng(aid):
+    p = D_LATLNG / f"{aid}.json.gz"
+    if not p.exists():
+        return None
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_latlng(aid, s):
+    for x in s or []:
+        if x.get("type") == "latlng" and x.get("data") and x.get("data2"):
+            D_LATLNG.mkdir(parents=True, exist_ok=True)
+            with gzip.open(D_LATLNG / f"{aid}.json.gz", "wt", encoding="utf-8", newline="\n") as f:
+                json.dump({"lat": x["data"], "lng": x["data2"]}, f)
+            return True
+    return False
 
 
 def run_metrics():
@@ -251,12 +271,30 @@ def sync(full=False, fetch_streams=True, quiet=False):
                        "start_latlng": _start_latlng(s)})
                 with gzip.open(D_STREAMS / f"{a['id']}.json.gz", "wt", encoding="utf-8", newline="\n") as f:
                     json.dump({x["type"]: x.get("data") for x in s if not x.get("allNull") and x["type"] != "latlng"}, f)
+                _save_latlng(a["id"], s)
                 n_det += 1
             except ApiError as e:
                 log(f"  {a['id']} 详情读取失败：{e}")
             if len(todo) > 20:
                 if k % 20 == 0:
                     log(f"    {k}/{len(todo)}")
+                time.sleep(0.2)
+
+        # GPS tracks of recent runs cached before latlng was kept (one-off; indoor runs have none)
+        ll_since = str(t - dt.timedelta(days=LATLNG_BACKFILL_DAYS))
+        ll_todo = [a for a in acts.values() if is_run(a) and not is_placeholder(a) and not a.get("trainer")
+                   and a.get("type") != "VirtualRun" and (a.get("start_date_local") or "")[:10] >= max(ll_since, s_since)
+                   and (D_STREAMS / f"{a['id']}.json.gz").exists() and not (D_LATLNG / f"{a['id']}.json.gz").exists()
+                   and a["id"] not in st.get("no_latlng", [])]
+        if ll_todo and not quiet:
+            log(f"  补齐 {len(ll_todo)} 个跑步的 GPS 轨迹（只存本地，用于环线距离核对）…")
+        for a in ll_todo:
+            try:
+                if not _save_latlng(a["id"], api.streams(a["id"], ["latlng"])):
+                    st.setdefault("no_latlng", []).append(a["id"])
+            except ApiError as e:
+                log(f"  {a['id']} GPS 轨迹读取失败：{e}")
+            if len(ll_todo) > 20:
                 time.sleep(0.2)
 
         # device laps (original FIT): Intervals.icu only returns its own auto-detected intervals
@@ -321,6 +359,8 @@ def rebuild_metrics(cfg=None, force=False):
             continue
         old = rm.get(a["id"])
         has_s = (D_STREAMS / f"{a['id']}.json.gz").exists()
+        has_ll = (D_LATLNG / f"{a['id']}.json.gz").exists()
+        loop_key = f"{has_ll}|{loops.config_key(cfg)}"
         want_type = ov.get(a["id"])
         det = detail(a["id"])
         rhr, rhr_src = resting_hr(well, a, cfg)
@@ -334,9 +374,11 @@ def rebuild_metrics(cfg=None, force=False):
         if (old and old.get("v") == METRICS_VERSION and old.get("analyzed") == a.get("analyzed")
                 and old.get("has_streams") == has_s and old.get("type") == (want_type or old.get("type_auto"))
                 and old.get("laps_n", 0) == len((det or {}).get("laps") or [])
-                and old.get("score_key") == score_key(rhr, wx)):
+                and old.get("score_key") == score_key(rhr, wx) and old.get("loop_key") == loop_key):
             continue
-        rm[a["id"]] = analyze_run(a, det, streams(a["id"]) if has_s else None, cfg, want_type, rhr, rhr_src, wx)
+        rm[a["id"]] = analyze_run(a, det, streams(a["id"]) if has_s else None, cfg, want_type, rhr, rhr_src, wx,
+                                  latlng(a["id"]) if has_s and has_ll else None)
+        rm[a["id"]]["loop_key"] = loop_key
         changed += 1
     for k in list(rm):
         if k not in acts:
