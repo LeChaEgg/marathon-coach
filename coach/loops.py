@@ -82,21 +82,21 @@ def find_laps(time, dist, lat, lng, lengths):
     if len(P) < 60 or not lengths or not dist:
         return []
     g = _path(P)
-    lo, hi = min(lengths) * (1 - TOL), max(lengths) * (1 + TOL)
     laps, a = [], 0
     while a < len(P) - 1:
-        b = _revisit(P, g, a, lo, hi)
-        lap = None
-        if b is not None:
+        lap = b = None
+        for nom in sorted(lengths):  # one search window per loop: a loop of another length must not mask this one
+            b = _revisit(P, g, a, nom * (1 - TOL), nom * (1 + TOL))
+            if b is None:
+                continue
             gl = g[b] - g[a]
-            nom = min(lengths, key=lambda L: abs(gl / L - 1))
             i, j = P[a][0], P[b][0]
-            if (abs(gl / nom - 1) <= TOL and _compact(P, a, b, gl) >= MIN_COMPACT
-                    and dist[i] is not None and dist[j] is not None):
+            if _compact(P, a, b, gl) >= MIN_COMPACT and dist[i] is not None and dist[j] is not None:
                 seg = P[a:b + 1]
                 lap = {"nominal": nom, "watch": dist[j] - dist[i], "gps": gl,
                        "secs": (time[j] - time[i]) if time else None,
                        "cx": mean([p[1] for p in seg]), "cy": mean([p[2] for p in seg])}
+                break
         if lap:
             laps.append(lap)
             a = b

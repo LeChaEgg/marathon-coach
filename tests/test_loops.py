@@ -73,6 +73,21 @@ class LoopCheckTest(unittest.TestCase):
         self.assertEqual([x["name"] for x in out], ["内圈"])
         self.assertAlmostEqual(out[0]["err_pct"], 0.0, delta=1.0)
 
+    def test_adding_a_shorter_loop_does_not_change_the_others(self):
+        cfg = {"loops": CFG["loops"] + [{"name": "短圈", "length_m": 490}]}
+        for per in (604.5, 633, 833):  # 604.5: laps at the inner loop's window edge, lost when the windows were shared
+            s, ll = _track([("loop", (per, 5))])
+            before, after = loops.check(s, ll, CFG), loops.check(s, ll, cfg)
+            self.assertTrue(before, per)
+            self.assertEqual(before, after, per)
+
+    def test_short_loop_is_recognised(self):
+        cfg = {"loops": CFG["loops"] + [{"name": "短圈", "length_m": 490}]}
+        s, ll = _track([("loop", (490, 5))], watch_scale=0.97)
+        out = loops.check(s, ll, cfg)
+        self.assertEqual([x["name"] for x in out], ["短圈"])
+        self.assertAlmostEqual(out[0]["err_pct"], -3.0, delta=0.5)
+
     def test_out_and_back_is_not_a_lap(self):
         s, ll = _track([("line", 330), ("line", 330)])
         self.assertEqual(loops.check(s, ll, CFG), [])

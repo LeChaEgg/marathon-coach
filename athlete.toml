@@ -98,3 +98,7 @@ length_m = 833
 [[loops]]
 name = "内圈"      # 运动场内圈，强度课
 length_m = 633
+
+[[loops]]
+name = "公司跑道"  # Ultra 2 实测约 488–493 m/圈（2026-10～12），不是实地丈量
+length_m = 490
