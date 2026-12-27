@@ -63,15 +63,15 @@ steps = """
 
 [[workout]]
 date = "2026-12-27"
-name = "W52 周日 长距离 30 km（2×8 km 马配，第 2 段碳板鞋）"
+name = "W52 周日 长距离 30 km（2×8 km 马配，全程 PB 5.0）"
 steps = """
 Easy
 - 8km 140-148bpm
-Marathon pace 1 daily shoes
+Marathon pace 1
 - 8km 158-163bpm
-Float and change to carbon shoes
+Float
 - 2km ≤148bpm
-Marathon pace 2 carbon shoes
+Marathon pace 2
 - 8km 158-163bpm
 Cooldown
 - 4km ≤148bpm
