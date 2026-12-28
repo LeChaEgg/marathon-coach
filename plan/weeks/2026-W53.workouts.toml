@@ -1,0 +1,132 @@
+# 与 2026-W53.md 对应的结构化课表，由 `python3 -m coach push-plan` 推到 Intervals.icu。
+# 这里是完整版；周三早上不满足放行条件时按 .md 的降级版执行（改课时先和教练确认再更新日历）。
+# 周一 12-28 全休；力量 D 未做、不补（写计划时当天已结束），所以不列。
+week = "2026-W53"
+
+[[workout]]
+date = "2026-12-29"
+load = 38
+name = "W53 周二 轻松跑 10 km + 加速跑"
+steps = """
+- 10km ≤140bpm
+Strides 4x
+- 20s 160-178bpm
+- 60s ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-30"
+name = "W53 周三 碳板鞋对比 6×2 圈（每圈 3:35）"
+steps = """
+Warmup
+- 2.5km ≤147bpm
+Strides 4x
+- 20s 160-175bpm
+- 40s ≤140bpm
+Shoes ABCCBA 6x
+- 7m10s 158-171bpm
+- 3m ≤140bpm
+Cooldown
+- 1.5km ≤140bpm
+"""
+
+[[workout]]
+date = "2026-12-31"
+load = 30
+name = "W53 周四 恢复跑 8 km"
+steps = """
+- 8km ≤138bpm
+"""
+
+[[workout]]
+date = "2027-01-01"
+name = "W53 周五 有氧稳态 14 km"
+steps = """
+- 2km ≤142bpm
+- 12km 142-150bpm
+"""
+
+[[workout]]
+date = "2027-01-02"
+load = 30
+name = "W53 周六 恢复跑 8 km"
+steps = """
+- 8km ≤135bpm
+"""
+
+[[workout]]
+date = "2027-01-03"
+name = "W53 周日 长距离 30 km（末段 12 km 马配）"
+steps = """
+Easy
+- 17km 140-148bpm
+Marathon pace
+- 12km 158-163bpm
+Cooldown
+- 1km ≤148bpm
+"""
+
+# ---- 力量（A 停了 18 天，退回入门档；Hevy 记录 → Apple 健康 → Intervals.icu）
+
+[[workout]]
+date = "2026-12-29"
+type = "WeightTraining"
+template = "B"
+minutes = 20
+name = "W53 周二 力量 B 小腿肌腱+后链激活"
+steps = """
+跑后在家做，只激活不练酸（Hevy：Marathon - Calf & Activation）
+B1 弹性跳 Pogo Hops 3×30s（不加量；晨检胫骨按压≤1、单脚跳无痛才做）
+B2 台阶屈膝单腿静力提踵 Bent-Knee SL Calf Hold 3×30–45s/侧
+B3 单腿臀桥 Single Leg Glute Bridge 3×12/侧
+B4 弹力带侧步走 Lateral Band Walk 2×15/侧
+B5 勾脚尖 Tibialis Raise 2×15（慢放，微热即停）
+B6 弹力带罗马尼亚硬拉 Romanian Deadlift (Dumbbell)，用弹力带代替 2×12
+"""
+
+[[workout]]
+date = "2026-12-30"
+type = "WeightTraining"
+template = "C"
+minutes = 15
+name = "W53 周三 核心 C"
+steps = """
+质量课后 2 小时内或晚上（Hevy：Marathon - Runner Core）
+C1 死虫 Dead Bug 3×10–12/侧
+C2 侧平板 Side Plank / 哥本哈根 Copenhagen Plank 3×25–35s/侧
+C3 弹力带帕洛夫推举 Pallof Press 3×10–12/侧
+C4 鸟狗 Bird Dog 2×10/侧
+"""
+
+[[workout]]
+date = "2026-12-31"
+type = "WeightTraining"
+template = "A"
+minutes = 30
+name = "W53 周四 力量 A 重新入门版（2 组 RIR 3–4）"
+steps = """
+恢复跑后去健身房（先确认年末营业），每组留 3–4 次余力（Hevy：Marathon - Legs Heavy）
+A1 单腿腿举 Single Leg Press / Leg Press (Machine) 2×8/侧 下放 3 秒（右大腿前侧≥2/10 去掉）
+A2 保加利亚分腿蹲 Bulgarian Split Squat (Dumbbell) 2×8/侧 徒手（右大腿前侧≥2/10 去掉）
+A3 单腿罗马尼亚硬拉 Single Leg Romanian Deadlift (Dumbbell) 2×8/侧 单手 10 kg
+A4 腿举机屈膝提踵 Calf Press (Machine) 2×12 顶峰停 1 秒、下放 3 秒
+A5 腿举机单腿直腿提踵 Calf Press (Machine) 2×10/侧
+A6 腿屈伸：本周不做
+A7 大腿内收 Hip Adduction (Machine) + 外展 Hip Abduction (Machine) 各 1×15
+去不了健身房，在家 15 分钟：台阶单腿屈膝提踵（背包负重）3×12/侧、单腿直腿提踵 2×12/侧、分腿蹲徒手 2×8/侧、勾脚尖 2×15
+"""
+
+[[workout]]
+date = "2027-01-02"
+type = "WeightTraining"
+template = "C"
+minutes = 15
+optional = true
+name = "W53 周六 核心 C（选做）"
+steps = """
+恢复跑后，选做（Hevy：Marathon - Runner Core）
+C1 死虫 Dead Bug 3×10–12/侧
+C2 侧平板 Side Plank / Copenhagen Plank 3×25–35s/侧
+C3 弹力带帕洛夫 Pallof Press 3×10–12/侧
+C4 鸟狗 Bird Dog 2×10/侧
+"""
