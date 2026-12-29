@@ -8,7 +8,7 @@ is then compared with the nominal length.
 """
 import math
 
-from .util import mean, stdev
+from .util import mean, median, stdev
 
 REVISIT_M = 8.0     # the lap's end point must come back within this distance of its start
 KEEP_STEP_M = 5.0   # path length is measured between points ≥5 m apart: standing GPS jitter adds nothing
@@ -16,6 +16,10 @@ TOL = 0.04          # GPS path length within ±4% of a nominal length: real laps
 MIN_COMPACT = 0.2   # 4πA/P²: an oval track ≈0.6–0.8, an out-and-back ≈0
 CLUSTER_M = 200     # laps of one loop must lie in the same place
 ANCHOR_STEP = 5     # samples to move on when no lap starts at a point
+CORR_MIN_ERR = 0.01    # watch error up to 1 % counts as accurate: left alone (runner's line and GPS noise are that large)
+CORR_GPS_TOL = 0.025   # GPS path further than this from the nominal length: another loop of a similar length
+CORR_MIN_LAPS = 3      # laps of one loop needed before the error is trusted enough to correct a run
+CORR_MIN_SHARE = 0.2   # and they must cover at least this share of the run
 
 
 def loops_config(cfg):
@@ -116,10 +120,46 @@ def summarize(laps, cfg_loops):
             continue
         w = [l["watch"] for l in grp]
         out.append({"name": names.get(nom, f"{nom:g} m"), "nominal": nom, "n": len(grp),
-                    "watch": mean(w), "sd": stdev(w), "min": min(w), "max": max(w),
+                    "watch": mean(w), "med": median(w), "sd": stdev(w), "min": min(w), "max": max(w),
                     "err_pct": (mean(w) / nom - 1) * 100, "gps": mean([l["gps"] for l in grp]),
                     "secs": sum(l["secs"] for l in grp) if all(l["secs"] for l in grp) else None})
     return out
+
+
+def suspect(x):
+    """GPS path itself far from the nominal length while the watch agrees with it: probably another route."""
+    return abs(x["gps"] / x["nominal"] - 1) > 0.025 and abs(x["watch"] / x["gps"] - 1) < 0.01
+
+
+def correction(summary, run_dist):
+    """What this run's own laps say about the watch: {"f", "n", "err_pct", "why"}, or None without usable laps.
+
+    f multiplies the watch's distance and speed; it is 1.0 when no correction applies and `why` says so
+    ("ok" = accurate, "few" = too few laps or too small a share of the run). Never uses other runs: the
+    same watch was off by −0.8 % one day and −2.9 % the day before. Median laps, so that one lap cut or
+    matched wrongly (2026-11-26: 510 and 512 m among eleven of 490) does not decide.
+    """
+    L = [x for x in summary or [] if abs(x["gps"] / x["nominal"] - 1) <= CORR_GPS_TOL]
+    L = [x for x in L if x["n"] >= CORR_MIN_LAPS] or L
+    if not L:
+        return None
+    n = sum(x["n"] for x in L)
+    watch = sum(x["n"] * x.get("med", x["watch"]) for x in L)
+    nominal = sum(x["n"] * x["nominal"] for x in L)
+    out = {"f": 1.0, "n": n, "err_pct": (watch / nominal - 1) * 100}
+    if n < CORR_MIN_LAPS or watch < CORR_MIN_SHARE * (run_dist or 0):
+        out["why"] = "few"
+    elif abs(watch / nominal - 1) <= CORR_MIN_ERR:
+        out["why"] = "ok"
+    else:
+        out.update(f=nominal / watch, why="corrected")
+    return out
+
+
+def scaled(streams, f):
+    """The streams with distance and speed multiplied by f."""
+    return {**streams, **{k: [None if v is None else v * f for v in streams[k]]
+                          for k in ("distance", "velocity_smooth") if streams.get(k)}}
 
 
 def check(streams, latlng, cfg):

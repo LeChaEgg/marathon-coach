@@ -7,7 +7,7 @@ from .config import (PLAN, REPORTS, baseline_label, baseline_since, goal_label, 
                      other_sports_text)
 from .metrics import (BEST_DISTANCES, GROUP_LABEL, QUALITY_TYPES, TYPE_GROUP, TYPE_LABEL, aei, is_placeholder, is_run,
                       pooled_fit, riegel, slope_from, tanda, time_for_vdot, vdot)
-from .loops import TOL as LOOP_TOL, loops_config
+from .loops import TOL as LOOP_TOL, loops_config, suspect as _loop_suspect
 from .readiness import assess, goal_vdot
 from .scoring import (DIM_LABEL, REP_MAX_S, REP_MIN_S, THR_REP_MAX_S, THR_REP_MIN_N, THR_REP_MIN_S, change_verdict, dim_value,
                       noise_sd, rolling_state, state_change)
@@ -574,6 +574,9 @@ def score_section(ctx, m):
     comp = sc.get("composite")
     L.append(f"**综合跑力 {fmt_score(comp)}**｜距{gl} {signed(comp - need, 1) if comp else '-'}｜置信度 {sc['conf']}"
              + (f"｜对应全马（Daniels，乐观上限）{fmt_dur(time_for_vdot(comp, 42195))}" if comp else "") + "\n")
+    note = dist_corr_note(ctx, m)
+    if note:
+        L.append(note + "\n")
     prior = [x for x in ctx.runs(d - dt.timedelta(days=28), d) if x["id"] != m["id"] and x["start"] < m["start"]
              and x.get("score") and x["score"]["conf"] != "低"]
     rows = []
@@ -744,9 +747,34 @@ def contribution_section(ctx, m):
 RUN_COLS = ["日期", "类型", "km", "时间", "配速", "GAP", "HR", "EF", "AeI", "跑力", "脱钩", "步频", "步幅m", "负荷", "RPE"]
 
 
-def _loop_suspect(x):
-    """GPS path itself far from the nominal length while the watch agrees with it: probably another route."""
-    return abs(x["gps"] / x["nominal"] - 1) > 0.025 and abs(x["watch"] / x["gps"] - 1) < 0.01
+def _device_loop_err(ctx, m, days=60):
+    """(mean error %, runs) of this run's watch on known loops over the previous days, or None."""
+    d = parse_date(m["date"])
+    ys = [y for x in ctx.runs(d - dt.timedelta(days=days), d)
+          if x["start"] < m["start"] and x.get("device") == m.get("device")
+          for y in x.get("loops") or [] if not _loop_suspect(y)]
+    if not ys:
+        return None
+    return (sum(y["n"] * y["watch"] for y in ys) / sum(y["n"] * y["nominal"] for y in ys) - 1) * 100, len(ys)
+
+
+def dist_corr_note(ctx, m):
+    """One line on whether the score and AeI use the loop-corrected distance."""
+    if not loops_config(ctx.cfg) or m.get("treadmill"):
+        return None
+    c = m.get("dist_corr") or {}
+    if c.get("why") == "corrected":
+        raw = f"；未修正时综合 {c['raw']:.1f}" if c.get("raw") else ""
+        return (f"**距离修正**：跑力和 AeI 已按本次 {c['n']} 圈的标称圈长自动修正（手表每圈中位数 {signed(c['err_pct'], 1, '%')} → 速度 ×{c['f']:.3f}{raw}）。"
+                "距离、分公里配速、EF、快段、最佳分段仍是手表原始值")
+    if c.get("why") == "ok":
+        return f"距离修正：不需要（{c['n']} 圈，手表 {signed(c['err_pct'], 1, '%')}，在 ±1% 内）"
+    h = _device_loop_err(ctx, m)
+    tail = ""
+    if h and abs(h[0]) > 1:
+        tail = f"；这块表近 60 天在已知环线上平均 {signed(h[0], 1, '%')}，本次跑力和 AeI 可能偏{'低' if h[0] < 0 else '高'}"
+    why = "环线圈数太少" if c.get("why") == "few" else "没有可用的已知环线圈"
+    return f"**距离修正：未修正**（{why}）{tail}"
 
 
 def loop_section(ctx, m):
@@ -777,7 +805,7 @@ def loop_section(ctx, m):
             notes.append(f"{x['name']}：偏差 {signed(x['err_pct'], 1, '%')}，轻微，单次比较时留意")
         else:
             notes.append(f"{x['name']}：偏差 {signed(x['err_pct'], 1, '%')}，明显：手表配速比实际{'慢' if x['err_pct'] < 0 else '快'}约 "
-                         f"{abs(pace_s(m['speed']) * x['err_pct'] / 100):.0f} s/km，和其他跑步比配速、AeI、跑力时按标称修正")
+                         f"{abs(pace_s(m['speed']) * x['err_pct'] / 100):.0f} s/km，和其他跑步比配速时按标称修正（跑力、AeI 是否已修正见第 2 节）")
     L.append(md_table(["环线", "标称", "整圈", "手表每圈（范围）", "偏差", "GPS 轨迹", "环线配速 手表→按标称"], rows))
     L.append("")
     L += [f"- {n}" for n in notes]

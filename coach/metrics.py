@@ -4,7 +4,7 @@ import math
 
 from .util import linreg, mean, median, stdev
 
-METRICS_VERSION = 14  # 13: rep edges snapped to the watch's laps; 14: reps/strides from workout laps
+METRICS_VERSION = 15  # 14: reps/strides from workout laps; 15: score and AeI corrected by known-loop distance
 
 RUN_TYPES = {"Run", "VirtualRun", "TrailRun"}
 QUALITY_TYPES = {"interval", "threshold", "tempo", "long_quality", "race"}
@@ -581,6 +581,7 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
     if m["speed"] and m["hr"]:
         m["ef"] = m["speed"] * 60 / m["hr"]  # m/min per bpm
     reps, strides = ([], [])
+    SC = S  # series behind the score and AeI: corrected when the run's own laps show the watch is off
     if S.n > 10:
         m["splits"] = km_splits(S)
         if S.alt:  # local GAP / climb from the chosen altitude source (Intervals' use its DEM)
@@ -630,10 +631,13 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
         m["reps"], m["strides"] = reps, strides
         m["sustained_z3_min"] = longest_block_above(S, zones[1] + 1) / 60
         m["sustained_z4_min"] = longest_block_above(S, zones[2] + 1) / 60
-        m["bins"] = aerobic_bins(S)
         if latlng:
-            from .loops import check
+            from .loops import check, correction, scaled
             m["loops"] = check(streams, latlng, cfg)
+            m["dist_corr"] = correction(m["loops"], dist)
+            if m["dist_corr"] and m["dist_corr"]["f"] != 1.0:
+                SC = Series(scaled(streams, m["dist_corr"]["f"]))
+        m["bins"] = aerobic_bins(SC)
     m["type_auto"] = classify(act, dist / 1000, mt / 60, m["zone_secs"], m.get("sustained_z3_min", 0), reps, cfg)
     m["type"] = override_type or m["type_auto"]
     if m["type"] == "interval" or m["treadmill"]:
@@ -644,6 +648,10 @@ def analyze_run(act, detail, streams, cfg, override_type=None, rhr=None, rhr_src
     if S.n > 10 and rhr:
         from .scoring import score_run
         m["score"] = score_run(S, m, cfg, rhr, rhr_src, wx)
+        if SC is not S:  # reps keep their indices and durations; only distance and speed change
+            m["dist_corr"]["raw"] = (m["score"] or {}).get("composite")
+            f = m["dist_corr"]["f"]
+            m["score"] = score_run(SC, {**m, "dist": dist * f, "speed": (m["speed"] or 0) * f}, cfg, rhr, rhr_src, wx)
     return m
 
 
