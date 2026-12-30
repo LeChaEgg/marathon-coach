@@ -2,8 +2,10 @@
 import bisect
 import datetime as dt
 import json
+from html import escape
 from pathlib import Path
 
+from . import snapshot
 from .config import REPORTS, baseline_label, goal_label, injury_focus, previous_label
 from .metrics import TYPE_GROUP, aei, tanda, time_for_vdot, vdot
 from .reports import WD, Ctx, _baseline, label_type, light, readiness_flags, resting_hr_est, week_summary, zone_minutes
@@ -268,17 +270,33 @@ def _season(ctx, data):
     return {"start": str(start), "weeks": out, "checkpoints": cps}
 
 
-def render(ctx, report_base="runs/", published=False):
-    """Return the dashboard HTML. report_base: where per-run report links point (relative locally, GitHub URL when published)."""
+def render_pages(ctx, report_base="runs/", published=False):
+    """{file name: HTML}. index.html is the dashboard; latest.html (published only) is the script-free data page.
+    report_base: where per-run report links point (relative locally, GitHub URL when published)."""
     data = build(ctx)
     data["published"] = published
     data["report_base"] = report_base
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     lb = data["labels"]
-    html = (TEMPLATES / "dashboard.html").read_text(encoding="utf-8").replace("/*__DATA__*/null", blob.replace("</", "<\\/"))
+    html = (TEMPLATES / "dashboard.html").read_text(encoding="utf-8")
     for k, v in (("{{GOAL}}", lb["goal"]), ("{{BASE}}", lb["baseline"]), ("{{PREV}}", lb["previous"])):
         html = html.replace(k, v)
-    return html
+    static = snapshot.sections(ctx, data)
+    if published:
+        html = html.replace("</title>", '</title>\n<link rel="alternate" type="text/html" href="latest.html" title="纯数据版">', 1)
+        static = '<p>同样的数据另有轻量纯静态页：<a href="latest.html">latest.html</a></p>\n' + static
+    for k, v in (("<!--__STATUS__-->", escape(snapshot.status_line(data))),
+                 ("<!--__RUNS__-->", snapshot.runs_table(ctx, data, ' id="runs"')),
+                 ("<!--__SNAPSHOT__-->", static), ("/*__DATA__*/null", blob.replace("</", "<\\/"))):
+        html = html.replace(k, v, 1)
+    pages = {"index.html": html}
+    if published:
+        pages["latest.html"] = snapshot.latest_page(ctx, data)
+    return pages
+
+
+def render(ctx, report_base="runs/", published=False):
+    return render_pages(ctx, report_base, published)["index.html"]
 
 
 def write(sync_err=None):

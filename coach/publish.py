@@ -1,6 +1,7 @@
 """Publish the static ability dashboard to GitHub Pages (branch gh-pages, single orphan commit, force-pushed).
 
-The page is generated locally (data/ is not in git), so the branch only ever holds index.html + .nojekyll.
+The page is generated locally (data/ is not in git), so the branch only ever holds index.html, latest.html
+(script-free data tables for readers that do not run JS) and .nojekyll.
 Nothing in the working tree or on `main` is touched.
 """
 import datetime as dt
@@ -41,15 +42,16 @@ def publish(sync_err=None, dry_run=False):
     slug = repo_slug()
     if not slug:
         raise SystemExit("origin 不是 GitHub 仓库，无法发布到 GitHub Pages。")
-    html = dashboard.render(Ctx(sync_err), report_base=f"https://github.com/{slug}/blob/main/reports/runs/", published=True)
+    pages = dashboard.render_pages(Ctx(sync_err), report_base=f"https://github.com/{slug}/blob/main/reports/runs/", published=True)
     if dry_run:
-        out = ROOT / "reports" / "dashboard.published.html"
-        out.write_text(html, encoding="utf-8", newline="\n")
-        print(f"[dry-run] 已写入 {out.relative_to(ROOT)}，未推送")
+        for name, out in (("index.html", "dashboard.published.html"), ("latest.html", "latest.published.html")):
+            out = ROOT / "reports" / out
+            out.write_text(pages[name], encoding="utf-8", newline="\n")
+            print(f"[dry-run] 已写入 {out.relative_to(ROOT)}，未推送")
         return
-    idx = _git("hash-object", "-w", "--stdin", input=html)
-    nojekyll = _git("hash-object", "-w", "--stdin", input="")
-    tree = _git("mktree", input=f"100644 blob {nojekyll}\t.nojekyll\n100644 blob {idx}\tindex.html\n")
+    files = {".nojekyll": "", **pages}
+    tree = _git("mktree", input="".join(f"100644 blob {_git('hash-object', '-w', '--stdin', input=text)}\t{name}\n"
+                                        for name, text in files.items()))
     msg = "Update dashboard " + dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     commit = _git("-c", "user.name=coach-publish", "-c", "user.email=coach-publish@users.noreply.github.com",
                   "commit-tree", tree, "-m", msg)

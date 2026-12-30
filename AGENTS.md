@@ -34,7 +34,7 @@
 - `python3 -m coach log --activity <ID> --rpe 6 --pain 1 --pain-loc ... --note ...`：记录主观反馈 / 修正跑步类型（`--type`）；力量课用 `--strength A|B|C|D`（标模版：Apple 健康不带 Hevy 模版名）和 `--soreness 0–10`（练后/次日肌肉酸，DOMS，不是骨性疼痛），可加 `--activity <力量活动ID>`
 - `python3 -m coach sync [--full] [--rebuild]`：只同步；`--rebuild` 在修改指标算法后重算
 - `python3 -m coach serve [--port 8787] [--open]`：训练中心，本地网页（纯标准库，默认只监听 127.0.0.1；`--host 0.0.0.0` 可让局域网手机访问）。分今日 / 本周 / 跑步 / 力量 / 赛季 / 能力六页（「力量」页：本周力量计划 vs 完成、每周次数趋势、近 6 周记录、模版标注与酸痛反馈表单、降级规则），实时读取本地缓存、`reports/`、`plan/` 和 `journal/`：**写完 `## 教练结论` 或周计划后页面几秒内自动刷新，不需要再跑任何命令**。页面上的按钮直接调用脚本：同步、生成晨报/跑后/周复盘的数据报告、提交主观反馈（等同 `coach log`，会追加 `journal/feedback.jsonl`）、调整激进程度（改 `athlete.toml`）。教练结论仍由你在对话里写入报告文件。用户说“打开训练中心”时启动它（用户自己的终端里可能已经在跑）。
-- `python3 -m coach publish [--offline] [--dry-run]`：把能力看板（手机/电脑自适应的静态页）发布到 GitHub Pages：https://lechaegg.github.io/marathon-coach/ 。只往 `gh-pages` 分支强推 `index.html`，不动 `main` 和工作区。**用户已长期授权：每次跑后分析、周复盘或周计划完成（`## 教练结论` 已写入）后，先跑 `python3 -m coach publish`，再把新增/改动的 `reports/`、`plan/`、`journal/` 提交并推送到 `main`（页面里的“完整分析”链接指向 GitHub 上的 `main`）**，并把页面地址告诉用户。仓库和页面都是公开的：不要把凭据、`data/` 缓存推上去。
+- `python3 -m coach publish [--offline] [--dry-run]`：把能力看板（手机/电脑自适应的静态页）发布到 GitHub Pages：https://lechaegg.github.io/marathon-coach/ 。只往 `gh-pages` 分支强推 `index.html` 和 `latest.html`，不动 `main` 和工作区。`latest.html` 是同一份数据的纯静态表格页（无 JS、无样式），给不执行 JS 的外部 AI / 抓取器读：https://lechaegg.github.io/marathon-coach/latest.html ；`index.html` 的 `<body>` 里也预渲染了同样的表格，浏览器加载后由脚本移除（`coach/snapshot.py`，不要用 CSS 或 `<noscript>` 隐藏）。**用户已长期授权：每次跑后分析、周复盘或周计划完成（`## 教练结论` 已写入）后，先跑 `python3 -m coach publish`，再把新增/改动的 `reports/`、`plan/`、`journal/` 提交并推送到 `main`（页面里的“完整分析”链接指向 GitHub 上的 `main`）**，并把页面地址告诉用户。仓库和页面都是公开的：不要把凭据、`data/` 缓存推上去。
 - `python3 -m coach dash`：只生成静态版 `reports/dashboard.html`（离线能力看板；`today`/`run`/`week`/`log` 之后自动更新）
 - `python3 -m coach push-plan [周] [--apply]`：把 `plan/weeks/<周>.workouts.toml` 的跑步课表和力量课（`type = "WeightTraining"`，同一天可与跑步并存）上传到 Intervals.icu 日历（用户在手机 App 里再同步到 Apple Watch）。默认只预览；`--apply` 写线上：新一周计划生成后直接上传（用户已授权），之后的修改须先和用户讨论确认再更新。只增删改 `external_id` 以 `coach-` 开头的事件。
 - 任何报告命令加 `--offline`：不联网，只用本地缓存
@@ -109,7 +109,7 @@
 
 ```text
 athlete.toml            运动员档案：心率区间、目标、PB、伤病史（数值变化改这里；模板见 athlete.example.toml）
-coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，loops.py 已知环线的手表测距核对，weather.py 天气，fit.py 读原始 FIT 的手表分圈，server.py + templates/app.html 训练中心，dashboard.py 看板数据
+coach/                  同步与分析脚本（纯 Python 标准库）；scoring.py 跑力评分，strength.py 力量计划 vs 实际，loops.py 已知环线的手表测距核对，weather.py 天气，fit.py 读原始 FIT 的手表分圈，server.py + templates/app.html 训练中心，dashboard.py 看板数据，snapshot.py 看板的静态数据表
 tests/                  单元测试（python3 -m unittest discover tests）
 data/                   Intervals.icu 本地缓存（增量同步，可重建）；data/weather/ Open-Meteo 天气缓存；data/latlng/ GPS 轨迹（只在本地，不提交）
 journal/feedback.jsonl  主观反馈与跑步类型修正

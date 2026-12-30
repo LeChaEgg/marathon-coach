@@ -88,7 +88,7 @@ def main():
         if name in ("today", "week"):
             sp.add_argument("date", nargs="?")
         if name == "publish":
-            sp.add_argument("--dry-run", action="store_true", help="只生成 reports/dashboard.published.html，不推送")
+            sp.add_argument("--dry-run", action="store_true", help="只生成 reports/dashboard.published.html 和 latest.published.html，不推送")
         if name == "run":
             sp.add_argument("ref", nargs="?", default="latest", help="活动ID、日期YYYY-MM-DD 或 latest")
         if name == "runs":

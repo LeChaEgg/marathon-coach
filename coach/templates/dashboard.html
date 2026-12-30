@@ -106,7 +106,7 @@ table.runs tr.sel td { background: var(--panel); font-weight: 600; }
 <body>
 <main>
   <h1>跑力与能力看板</h1>
-  <div class="sub" id="meta"></div>
+  <div class="sub" id="meta"><!--__STATUS__--></div>
   <div class="kpis" id="kpis"></div>
   <div class="controls">
     <div class="seg" id="range">
@@ -131,16 +131,22 @@ table.runs tr.sel td { background: var(--panel); font-weight: 600; }
       </div>
       <section class="panel" style="margin-top:22px">
         <h2>近期跑步评分</h2>
-        <div class="tablewrap"><table class="runs" id="runs"></table></div>
+        <div class="tablewrap"><!--__RUNS__--></div>
       </section>
     </div>
     <aside id="detail"></aside>
   </div>
   <div class="foot" id="foot"></div>
 </main>
+<!-- 给不执行 JS 的读取器看的静态数据（coach/snapshot.py）；浏览器里由脚本立即移除。不要用 CSS / noscript 隐藏它。 -->
+<section id="ssr-snapshot">
+<!--__SNAPSHOT__-->
+</section>
+<script>(function (e) { if (e) e.remove(); })(document.getElementById("ssr-snapshot"));</script>
 <div id="dim"></div>
 <div id="tip"></div>
 <script>
+document.getElementById("ssr-snapshot")?.remove();
 const DATA = /*__DATA__*/null;
 const $ = (s) => document.querySelector(s);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -362,6 +368,7 @@ function renderTable() {
   const rows = DATA.runs.filter((r) => r.km >= 3).slice(-60).reverse();
   let h = "<tr><th>日期</th><th>类型</th><th>km</th><th>配速</th><th>HR</th><th>综合</th><th>有氧</th><th>阈值</th><th>速度</th><th>耐力</th><th>置信</th><th>气温</th></tr>";
   rows.forEach((r) => { h += `<tr data-id="${r.id}" class="${r.id === state.sel ? "sel" : ""}"><td>${r.d.slice(5)}<span class="tm"> ${r.t}</span></td><td>${esc(r.label)}</td><td>${r.km}</td><td>${fmtPace(r.pace)}</td><td>${r.hr ?? "-"}</td><td><b>${f1(r.comp)}</b></td><td>${f1(r.A)}</td><td>${f1(r.T)}</td><td>${f1(r.S)}</td><td>${f1(r.E)}</td><td>${r.conf || "-"}</td><td>${r.temp ?? "-"}</td></tr>`; });
+  $("#runs").className = "runs"; // 静态版不带 class：手机样式会隐藏部分列
   $("#runs").innerHTML = h;
   $("#runs").querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => selectRun({ run: runById[tr.dataset.id] })));
 }
